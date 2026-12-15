@@ -10,14 +10,31 @@ const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   transpilePackages: [
-    "@cms-kit/core", "@cms-kit/navigation", "@cms-kit/site-content",
-    "@cms-kit/page-builder", "@cms-kit/settings", "@cms-kit/recruitment", "@cms-kit/portfolio",
+    "@cms-kit/core",
+    "@cms-kit/navigation",
+    "@cms-kit/site-content",
+    "@cms-kit/page-builder",
+    "@cms-kit/settings",
+    "@cms-kit/recruitment",
+    "@cms-kit/portfolio",
   ],
   serverExternalPackages: ["mysql2", "nodemailer"],
   async headers() {
-    return [{ source: "/:path*", headers: process.env.NODE_ENV === "production"
-      ? [...securityHeaders, { key: "Strict-Transport-Security", value: "max-age=31536000" }]
-      : securityHeaders }];
+    return [
+      {
+        source: "/:path*",
+        headers:
+          process.env.NODE_ENV === "production"
+            ? [
+                ...securityHeaders,
+                {
+                  key: "Strict-Transport-Security",
+                  value: "max-age=31536000",
+                },
+              ]
+            : securityHeaders,
+      },
+    ];
   },
 };
 
