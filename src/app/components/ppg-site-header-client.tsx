@@ -442,9 +442,9 @@ export default function PpgSiteHeaderClient({
         <div className="ppgh-topline-inner">
           <a href={`mailto:${primaryEmail}`} className="flex items-center gap-2 mx-auto"><Mail size={13} aria-hidden="true" /> {primaryEmail}</a>
           <div className="ppgh-toplinks">
-            <a href="/login" className="ppgh-toplink-secondary">
-              login <ArrowUpRight size={13} aria-hidden="true" />
-            </a>
+            <Link href="/admin" className="btn btn-sm btn-primary px-2 mx-auto">
+              SignIn <ArrowUpRight size={13} aria-hidden="true" />
+            </Link>
           </div>
         </div>
       </div>
