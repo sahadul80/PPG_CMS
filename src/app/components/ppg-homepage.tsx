@@ -372,7 +372,7 @@ function renderServices(section: AnySection, content: CmsContent) {
       })),
     }
   })
-  return <section className="ppg-section" id="services" key={section.sectionId || 'home-services'}>
+  return <section className="ppg-section ppg-services ppg-services-restoreds" id="services" key={section.sectionId || 'home-services'}>
     <div className="ppg-container">
       <PpgTemplateSectionHeading eyebrow={bi(section.eyebrow)} title={bi(section.heading)} description={bi(field(section, 'introBody'))} />
     </div>

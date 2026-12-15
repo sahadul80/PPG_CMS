@@ -1,7 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import type { KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
@@ -258,10 +257,7 @@ function OfferingArtwork({
   const accents = [Sparkles, Check, ArrowUpRight];
   const Accent = accents[(categoryIndex + offeringIndex) % accents.length];
   return (
-    <span
-      className={`ppg-template-catalogue-type-art ppg-template-catalogue-type-art-${categoryIndex % 4}`}
-      data-service-id={serviceId}
-    >
+    <span className={`ppg-template-catalogue-type-art ppg-template-catalogue-type-art-${categoryIndex % 4} ppg-template-catalogue-type-art-service-${serviceId}`}>
       <span className="ppg-template-catalogue-type-art-number">{String(offeringIndex + 1).padStart(2, "0")}</span>
       <motion.span
         className="ppg-template-catalogue-type-art-orbit"
@@ -283,162 +279,6 @@ function OfferingArtwork({
       <span className="ppg-template-catalogue-type-art-corner ppg-template-catalogue-type-art-corner-one" />
       <span className="ppg-template-catalogue-type-art-corner ppg-template-catalogue-type-art-corner-two" />
     </span>
-  );
-}
-
-function ServiceCategoryTabs({
-  service,
-  groups,
-}: {
-  service: PpgTemplateCatalogueService;
-  groups: ReturnType<typeof groupOfferings>;
-}) {
-  const reducedMotion = useReducedMotion();
-  const generatedId = useId().replace(/:/g, "");
-  const groupSignature = groups.map((group) => group.name).join("|");
-  const [activeCategory, setActiveCategory] = useState(0);
-  const selectedIndex = Math.min(activeCategory, Math.max(0, groups.length - 1));
-  const selectedGroup = groups[selectedIndex];
-
-  useEffect(() => {
-    setActiveCategory(0);
-  }, [service.id, groupSignature]);
-
-  const selectRelativeTab = (event: ReactKeyboardEvent<HTMLButtonElement>, direction: "next" | "previous" | "first" | "last") => {
-    let nextIndex = selectedIndex;
-    if (direction === "next") nextIndex = (selectedIndex + 1) % groups.length;
-    if (direction === "previous") nextIndex = (selectedIndex - 1 + groups.length) % groups.length;
-    if (direction === "first") nextIndex = 0;
-    if (direction === "last") nextIndex = groups.length - 1;
-    event.preventDefault();
-    setActiveCategory(nextIndex);
-    const tabs = event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>("[role=tab]");
-    tabs?.[nextIndex]?.focus();
-  };
-
-  if (!selectedGroup) return null;
-
-  return (
-    <section className="ppg-template-catalogue-categories" aria-label={`${service.name} service categories`}>
-      <div className="ppg-template-catalogue-category-tabs-wrap">
-        <div className="ppg-template-catalogue-category-tabs-heading">
-          <span>EXPLORE BY CATEGORY</span>
-          <span>{groups.length} {groups.length === 1 ? "category" : "categories"}</span>
-        </div>
-        <div
-          className="ppg-template-catalogue-category-tabs"
-          role="tablist"
-          aria-label={`${service.name} categories`}
-          aria-orientation="horizontal"
-        >
-          {groups.map((group, groupIndex) => (
-            <button
-              key={`${service.id}-category-tab-${group.name}`}
-              id={`${generatedId}-tab-${groupIndex}`}
-              type="button"
-              role="tab"
-              aria-selected={groupIndex === selectedIndex}
-              aria-controls={`${generatedId}-panel`}
-              tabIndex={groupIndex === selectedIndex ? 0 : -1}
-              className={`ppg-template-catalogue-category-tab${groupIndex === selectedIndex ? " is-active" : ""}`}
-              onClick={() => setActiveCategory(groupIndex)}
-              onKeyDown={(event) => {
-                if (event.key === "ArrowRight") selectRelativeTab(event, "next");
-                else if (event.key === "ArrowLeft") selectRelativeTab(event, "previous");
-                else if (event.key === "Home") selectRelativeTab(event, "first");
-                else if (event.key === "End") selectRelativeTab(event, "last");
-              }}
-            >
-              <span className="ppg-template-catalogue-category-tab-index">{String(groupIndex + 1).padStart(2, "0")}</span>
-              <span className="ppg-template-catalogue-category-tab-name">{group.name}</span>
-              <span className="ppg-template-catalogue-category-tab-count">{group.items.length}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.section
-          key={`${service.id}-${selectedGroup.name}`}
-          id={`${generatedId}-panel`}
-          role="tabpanel"
-          aria-labelledby={`${generatedId}-tab-${selectedIndex}`}
-          tabIndex={0}
-          className="ppg-template-catalogue-category ppg-template-catalogue-category-panel is-lead"
-          initial={reducedMotion ? false : { opacity: 0, y: 12, filter: "blur(5px)" }}
-          animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-          exit={reducedMotion ? undefined : { opacity: 0, y: -8, filter: "blur(3px)" }}
-          transition={{ duration: reducedMotion ? 0 : 0.32, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <header className="ppg-template-catalogue-category-heading">
-            <div>
-              <span className="ppg-template-catalogue-category-kicker">CATEGORY {String(selectedIndex + 1).padStart(2, "0")}</span>
-              <h4>{selectedGroup.name}</h4>
-            </div>
-            <div className="ppg-template-catalogue-category-description">
-              {selectedGroup.description ? <p>{selectedGroup.description}</p> : null}
-              <span>{selectedGroup.items.length} {selectedGroup.items.length === 1 ? "service" : "services"} in this category</span>
-            </div>
-          </header>
-          <div
-            className="ppg-template-catalogue-types"
-            role="list"
-            aria-label={`${service.name}: ${selectedGroup.name} services`}
-            tabIndex={0}
-          >
-            {selectedGroup.items.map((offering, offeringIndex) => {
-              const offeringText = `${offering.name} ${offering.category || selectedGroup.name}`.toLowerCase();
-              const OfferingIcon = /visa|travel|international|passport|immigration/.test(offeringText)
-                ? Globe2
-                : /clean|wash|hygien|carpet|floor|window/.test(offeringText)
-                  ? Sparkles
-                  : /screen|cv|document|application|checklist|evidence/.test(offeringText)
-                    ? FileCheck2
-                    : /interview|candidate|people|workforce|staff|team/.test(offeringText)
-                      ? Users
-                      : /schedule|hour|time|deadline|appointment/.test(offeringText)
-                        ? Clock3
-                        : /office|building|sector|warehouse|retail|hospitality/.test(offeringText)
-                          ? Building2
-                          : BriefcaseBusiness;
-              return (
-                <article
-                  key={offering.id}
-                  role="listitem"
-                  className="ppg-template-catalogue-type-motion"
-                  data-motion-part="offering"
-                  style={{ "--service-motion-index": offeringIndex } as CSSProperties}
-                >
-                  <Link
-                    href={offering.href}
-                    className="ppg-template-catalogue-type"
-                    onClick={() => dispatchPpgTemplateEvent(PPG_TEMPLATE_EVENTS.serviceAction, {
-                      serviceId: service.id,
-                      serviceName: offering.name,
-                      href: offering.href,
-                      action: "navigate",
-                    } satisfies PpgServiceSelectionEvent)}
-                  >
-                    <OfferingArtwork
-                      Icon={OfferingIcon}
-                      serviceId={service.id}
-                      categoryIndex={selectedIndex}
-                      offeringIndex={offeringIndex}
-                    />
-                    <span className="ppg-template-catalogue-type-body">
-                      <strong>{offering.name}</strong>
-                      {offering.description || offering.tagline ? <span>{offering.description || offering.tagline}</span> : null}
-                      <span className="ppg-template-catalogue-type-link">View details <b aria-hidden="true">→</b></span>
-                    </span>
-                    <span className="ppg-template-catalogue-type-arrow" aria-hidden="true"><ArrowUpRight size={18} /></span>
-                  </Link>
-                </article>
-              );
-            })}
-          </div>
-        </motion.section>
-      </AnimatePresence>
-    </section>
   );
 }
 
@@ -512,14 +352,10 @@ export default function PpgTemplateServiceCatalogue({
       style={{ '--service-motion-duration': motionDuration } as CSSProperties}
     >
       <div className="ppg-container">
-        <nav
-          className="ppg-template-catalogue-nav"
-          aria-label="Jump to a service"
-          tabIndex={0}
-        >
+        <nav className="ppg-template-catalogue-nav" aria-label="Jump to a service">
         {services.map((service, index) => {
           const Icon = serviceIcons[service.id] || BriefcaseBusiness;
-          const groups = groupOfferings(service.offerings || []);
+          const groups = groupOfferings(service.offerings);
           return (
             <a
               key={service.id}
@@ -548,26 +384,19 @@ export default function PpgTemplateServiceCatalogue({
       </div>
 
       {services.map((service, index) => {
-        const groups = groupOfferings(service.offerings || []);
+        const groups = groupOfferings(service.offerings);
         return (
           <section
             key={service.id}
             id={`ppg-template-service-${service.id}`}
-            className={`ppg-template-catalogue-service ppg-template-catalogue-pattern-${index % 5}${service.design?.animation && service.design.animation !== 'none' ? ` ppg-section-motion-${service.design.animation}` : ''}`}
+            className={`ppg-template-catalogue-service ppg-template-catalogue-pattern-${index % 4}${service.design?.animation && service.design.animation !== 'none' ? ` ppg-section-motion-${service.design.animation}` : ''}`}
             data-service-motion="section"
-            data-service-index={index}
-            data-service-key={service.id}
-            data-pattern={index % 5}
             data-motion-direction={motionDirection === 'alternate' ? (index % 2 === 0 ? 'left' : 'right') : motionDirection}
             data-section-design={service.design ? 'custom' : undefined}
             data-hide-mobile={service.design?.hideOnMobile ? 'true' : undefined}
             data-hide-desktop={service.design?.hideOnDesktop ? 'true' : undefined}
             style={{ '--service-motion-index': index, ...sectionDesignStyle(service.design) } as CSSProperties}
           >
-            <span className="ppg-template-catalogue-service-atmosphere" aria-hidden="true">
-              <span className="ppg-template-catalogue-service-atmosphere-orb" />
-              <span className="ppg-template-catalogue-service-atmosphere-line" />
-            </span>
             <div className="ppg-container">
               <div className="ppg-template-catalogue-service-head">
                 <div className="ppg-template-catalogue-service-copy" data-motion-part="copy">
@@ -595,7 +424,63 @@ export default function PpgTemplateServiceCatalogue({
                 <ServiceArtwork service={service} index={index} />
               </div>
 
-              <ServiceCategoryTabs service={service} groups={groups} />
+              {groups.map((group, groupIndex) => (
+                <section className={`ppg-template-catalogue-category${groupIndex === 0 ? " is-lead" : ""}`} key={`${service.id}-${group.name}`}>
+                  <header className="ppg-template-catalogue-category-heading">
+                    <h4>{group.name}</h4>
+                    {group.description ? <p>{group.description}</p> : null}
+                  </header>
+                  <div className="ppg-template-catalogue-types">
+                    {group.items.map((offering, offeringIndex) => {
+                      const offeringText = `${offering.name} ${offering.category || group.name}`.toLowerCase();
+                      const OfferingIcon = /visa|travel|international|passport|immigration/.test(offeringText)
+                        ? Globe2
+                        : /clean|wash|hygien|carpet|floor|window/.test(offeringText)
+                          ? Sparkles
+                          : /screen|cv|document|application|checklist|evidence/.test(offeringText)
+                            ? FileCheck2
+                            : /interview|candidate|people|workforce|staff|team/.test(offeringText)
+                              ? Users
+                              : /schedule|hour|time|deadline|appointment/.test(offeringText)
+                                ? Clock3
+                                : /office|building|sector|warehouse|retail|hospitality/.test(offeringText)
+                                  ? Building2
+                                  : BriefcaseBusiness;
+                      return (
+                      <article
+                        key={offering.id}
+                        className="ppg-template-catalogue-type-motion"
+                        data-motion-part="offering"
+                        style={{ '--service-motion-index': offeringIndex } as CSSProperties}
+                      >
+                        <Link
+                          href={offering.href}
+                          className="ppg-template-catalogue-type"
+                          onClick={() => dispatchPpgTemplateEvent(PPG_TEMPLATE_EVENTS.serviceAction, {
+                            serviceId: service.id,
+                            serviceName: offering.name,
+                            href: offering.href,
+                            action: "navigate",
+                          } satisfies PpgServiceSelectionEvent)}
+                        >
+                          <OfferingArtwork
+                            Icon={OfferingIcon}
+                            serviceId={service.id}
+                            categoryIndex={groupIndex}
+                            offeringIndex={offeringIndex}
+                          />
+                          <span className="ppg-template-catalogue-type-body">
+                            <strong>{offering.name}</strong>
+                            {offering.description || offering.tagline ? <span>{offering.description || offering.tagline}</span> : null}
+                            <span className="ppg-template-catalogue-type-link">View details <b aria-hidden="true">→</b></span>
+                          </span>
+                        </Link>
+                      </article>
+                      );
+                    })}
+                  </div>
+                </section>
+              ))}
 
               <ProcessFlow service={service} />
             </div>
