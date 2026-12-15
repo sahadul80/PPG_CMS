@@ -3,7 +3,6 @@ import type { CmsPlugin } from '../plugin.js'
 import { db, executeRawMigration } from './db.js'
 
 type Log = (message: string) => void
-
 /** Apply plugin migrations in dependency order using MySQL 8 / MariaDB DDL. */
 export async function runMigrations(plugins: readonly CmsPlugin[], options: { log?: Log } = {}): Promise<void> {
   const log = options.log ?? (() => undefined)
