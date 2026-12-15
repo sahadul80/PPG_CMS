@@ -1,0 +1,58 @@
+{
+  "name": "@cms-kit/site-content",
+  "version": "0.1.0",
+  "description": "Typed content collections (news, projects, notices, jobs...) with admin editor and public feed.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "migrations",
+    "README.md",
+    "!dist/.tsbuildinfo",
+    "!dist/**/*.tsbuildinfo"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
+    },
+    "./migrations/*": "./migrations/*"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "clean": "rm -rf dist",
+    "prepublishOnly": "node ../../scripts/build.mjs site-content"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.45.3",
+    "lucide-react": "^1.75.0",
+    "sonner": "^2.0.8",
+    "zod": "^4.6.5",
+    "server-only": "^0.0.1"
+  },
+  "peerDependencies": {
+    "next": ">=16",
+    "react": ">=19",
+    "react-dom": ">=19",
+    "@cms-kit/core": "^0.1.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "cms",
+    "nextjs",
+    "next",
+    "typescript",
+    "plugin",
+    "site-content"
+  ],
+  "engines": {
+    "node": ">=20"
+  }
+}
