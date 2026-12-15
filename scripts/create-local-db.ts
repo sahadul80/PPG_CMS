@@ -35,7 +35,7 @@ const connection = await mysql.createConnection({
   // caching_sha2_password public key is confined to the local machine.
   allowPublicKeyRetrieval: true,
   connectTimeout: 10_000,
-  charset: 'utf8mb4',
+  charset: 'UTF8MB4_UNICODE_CI',
 })
 
 try {

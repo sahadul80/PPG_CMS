@@ -10,7 +10,7 @@ export async function runMigrations(plugins: readonly CmsPlugin[], options: { lo
   if (!db) throw new Error('DATABASE_URL is not configured. Use a mysql:// connection URL.')
   await db.execute(sql`CREATE TABLE IF NOT EXISTS cms_kit_migrations (
     plugin VARCHAR(100) NOT NULL, id VARCHAR(100) NOT NULL, applied_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), adopted TINYINT(1) NOT NULL DEFAULT 0,
-    PRIMARY KEY (plugin, id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`)
+    PRIMARY KEY (plugin, id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`)
   const applied = new Set(((await db.execute(sql`SELECT plugin, id FROM cms_kit_migrations`)).rows as Array<{ plugin: string; id: string }>).map((row) => `${row.plugin}/${row.id}`))
 
   for (const plugin of plugins) {

@@ -48,7 +48,7 @@ function parseDatabaseUrl(raw: string): PoolOptions {
     // must use TLS or a separately trusted server public key.
     allowPublicKeyRetrieval: isLoopbackHost,
     timezone: 'Z',
-    charset: 'utf8mb4',
+    charset: 'UTF8MB4_UNICODE_CI',
     decimalNumbers: true,
     supportBigNumbers: true,
     bigNumberStrings: false,
