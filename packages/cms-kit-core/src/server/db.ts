@@ -165,8 +165,14 @@ function createDb(url: string | undefined) {
       const callbackConnection = connection as unknown as {
         query: (statement: string, callback: (error: Error | null) => void) => unknown
       }
-      callbackConnection.query("SET time_zone = '+00:00'", (error) => {
-        if (error) console.error('Unable to set the MySQL session timezone to UTC.', error)
+      callbackConnection.query('SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci', (collationError) => {
+        if (collationError) {
+          console.error('Unable to set the MySQL connection collation to utf8mb4_unicode_ci.', collationError)
+          return
+        }
+        callbackConnection.query("SET time_zone = '+00:00'", (timezoneError) => {
+          if (timezoneError) console.error('Unable to set the MySQL session timezone to UTC.', timezoneError)
+        })
       })
     })
     globalPool.__cmsKitMySqlPool = pool

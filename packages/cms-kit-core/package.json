@@ -26,7 +26,7 @@
     "./migrations/*": "./migrations/*"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "npm run clean && tsc -p tsconfig.json",
     "clean": "rm -rf dist",
     "prepublishOnly": "node ../../scripts/build.mjs core"
   },
@@ -50,11 +50,16 @@
   },
   "keywords": [
     "cms",
-    "nextjs",
-    "next",
-    "typescript",
     "plugin",
-    "core"
+    "database",
+    "auth",
+    "security",
+    "media",
+    "admin",
+    "shell",
+    "ui",
+    "next",
+    "react"
   ],
   "engines": {
     "node": ">=22 <25"
