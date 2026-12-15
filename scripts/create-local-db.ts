@@ -10,7 +10,6 @@ const raw = process.env.DATABASE_URL?.trim()
 if (!raw) {
   throw new Error('DATABASE_URL is missing. Copy .env.local.example to .env.local and set your local MySQL credentials.')
 }
-
 const url = new URL(raw)
 if (!['mysql:', 'mariadb:'].includes(url.protocol)) {
   throw new Error('DATABASE_URL must use mysql:// or mariadb://.')
