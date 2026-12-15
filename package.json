@@ -7,7 +7,7 @@
     "dev": "npm run ppg:verify-root && npm run env:check && npm run cms:build && npm run db:seed:run && next dev --webpack --port 8000",
     "cms:build": "npm run build --workspace @cms-kit/core && npm run build --workspace @cms-kit/site-content && npm run build --workspace @cms-kit/navigation && npm run build --workspace @cms-kit/page-builder && npm run build --workspace @cms-kit/recruitment && npm run build --workspace @cms-kit/settings && npm run build --workspace @cms-kit/portfolio",
     "typecheck": "npm run cms:build && tsc --noEmit",
-    "build": "npm run env:check && npm run typecheck && npm run db:seed:run && next build",
+    "build": "npm run env:check && npm run typecheck && npm run db:seed:run && next build --webpack",
     "start": "npm run env:check && next start -p ${PORT:-3000}",
     "cms:migrate": "npm run env:check && npm run cms:build && node --conditions=react-server --import tsx scripts/migrate-cms.ts",
     "db:create-local": "tsx scripts/create-local-db.ts",
