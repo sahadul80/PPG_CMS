@@ -131,7 +131,7 @@ export default async function PpgCmsPage({ page, brandName: suppliedBrandName }:
         </ol></nav>
         <h1 style={typographyStyle(page.typography)}>{title}</h1>
         {subtitle && <p className="ppg-cms-hero-subtitle" style={typographyStyle(page.typography)}>{subtitle}</p>}
-        {isJob && <div className="ppg-cms-hero-actions"><a className="ppg-button ppg-button-primary" href="#apply">Apply now</a>{page.jobDetails?.deadline && <span>Apply by {page.jobDetails.deadline}</span>}</div>}
+        {isJob && <div className="ppg-cms-hero-actions"><a className="ppg-button ppg-button-primary" href="#apply">Apply now</a>{(page.jobDetails as Record<string, any> | undefined)?.deadline && <span>Apply by {(page.jobDetails as Record<string, any>).deadline}</span>}</div>}
       </div>
     </header>}
     {navItems.length >= 3 && <PpgCmsPageNav items={navItems} />}
@@ -148,7 +148,7 @@ export default async function PpgCmsPage({ page, brandName: suppliedBrandName }:
     {sections.length === 0 && !activeService && !isJob && <section className="ppg-template-page-empty"><div className="ppg-template-page-empty-panel"><span className="ppg-template-eyebrow">COMING SOON</span><h2>We are still preparing this page.</h2><p>The full content will be available shortly. In the meantime, our team is happy to help directly.</p><div className="ppg-template-page-empty-actions"><Link className="ppg-button ppg-button-primary" href="/contact">Contact our team</Link><Link className="ppg-button ppg-button-secondary" href="/">Back to home</Link></div></div></section>}
     {isJob && <>
       {page.jobDetails && (() => {
-        const d = page.jobDetails
+        const d = page.jobDetails as Record<string, any>
         const facts = [
           { icon: MapPin, label: 'Location', value: d.location?.en },
           { icon: Briefcase, label: 'Employment type', value: d.employmentType },
@@ -156,6 +156,7 @@ export default async function PpgCmsPage({ page, brandName: suppliedBrandName }:
           { icon: Wallet, label: 'Salary', value: d.salary },
           { icon: CalendarClock, label: 'Apply by', value: d.deadline },
         ].filter((fact) => fact.value)
+        if (!facts.length && !d.attachmentUrl) return null
         return <section className="ppg-cms-section ppg-cms-job-details" aria-labelledby="job-role-title"><h2 id="job-role-title">Role at a glance</h2>
           {facts.length > 0 && <dl className="ppg-cms-job-meta">{facts.map(({ icon: Icon, label, value }) => <div key={label}><dt><Icon size={16} aria-hidden="true" />{label}</dt><dd>{value}</dd></div>)}</dl>}
           {d.attachmentUrl && <a className="ppg-button ppg-button-secondary" href={safeHref(d.attachmentUrl)} target="_blank" rel="noopener noreferrer">View job attachment</a>}

@@ -11377,7 +11377,7 @@ html[data-theme="dark"] .ppg-template-site .ppg-template-catalogue-nav-card::aft
 /* Plain pages: hero fills the content column. Service-layout pages keep their own 1200px width. */
 .ppg-template-site .ppg-cms-page:not(.ppg-cms-page-service-layout) > .ppg-cms-hero { width: 100%; max-width: none; }
 /* Hero photo is absolutely positioned: span the whole grid so it covers the panel instead of one column. */
-.ppg-template-site .ppg-template-inner-page > .ppg-cms-hero .ppg-cms-hero-image { grid-column: 1 / -1; grid-row: 1 / -1; }
+.ppg-template-site .ppg-template-inner-page > .ppg-cms-hero .ppg-cms-hero-image { grid-column: auto; grid-row: auto; inset: 0; }
 @media (max-width: 640px) {
   .ppg-template-site .ppg-cms-page .ppg-cms-table tr { box-sizing: border-box; }
   .ppg-template-site .ppg-cms-page .ppg-cms-table td { box-sizing: border-box; min-width: 0; overflow-wrap: anywhere; }
@@ -11460,25 +11460,219 @@ html[data-theme="dark"] .ppg-template-site .ppg-template-catalogue .ppg-template
 .ppg-template-site .ppg-template-catalogue .ppg-template-catalogue-type-arrow { color: var(--tpl-ink); }
 
 @media (max-width: 720px) {
-  /* Jump navigation: a tidy vertical list of compact cards. */
-  .ppg-template-site .ppg-template-catalogue-nav { display: grid !important; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 0; overflow: visible; scroll-snap-type: none; }
-  .ppg-template-site .ppg-template-catalogue-nav-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "icon title arrow" "icon meta arrow"; align-items: center; column-gap: 14px; row-gap: 2px; flex: none; width: 100%; min-width: 0; min-height: 0; padding: 14px 16px; scroll-snap-align: none; }
-  .ppg-template-site .ppg-template-catalogue-nav-icon { grid-area: icon; margin: 0; }
-  .ppg-template-site .ppg-template-catalogue-nav-title { grid-area: title; }
-  .ppg-template-site .ppg-template-catalogue-nav-meta { grid-area: meta; margin: 0; font-size: 11.5px; }
-  .ppg-template-site .ppg-template-catalogue-nav-title { font-size: 17px; }
-  .ppg-template-site .ppg-template-catalogue-nav-hint { display: none; }
-  .ppg-template-site .ppg-template-catalogue-nav-card > svg:last-child { grid-area: arrow; }
-  /* Offerings: stack instead of hiding cards in a sideways scroller. */
-  .ppg-template-site .ppg-template-catalogue-types { display: grid; grid-template-columns: minmax(0, 1fr); overflow: visible; gap: 12px; scroll-snap-type: none; }
-  .ppg-template-site .ppg-template-catalogue-types > * { width: 100%; min-width: 0; flex: none; }
-  /* Category tabs wrap rather than scroll out of sight. */
-  .ppg-template-site .ppg-template-catalogue-category-tabs { flex-wrap: wrap; overflow: visible; }
-  .ppg-template-site .ppg-template-catalogue-category-tab { flex: 1 1 calc(50% - 8px); min-width: 0; }
+  /* Swipeable rows (restored): service jump cards, category tabs and offerings scroll sideways with snap,
+     the next card peeks in so it is obvious there is more, and the scrollbar stays out of the way. */
+  .ppg-template-site :where(.ppg-template-catalogue-nav, .ppg-template-catalogue-category-tabs, .ppg-template-catalogue-types) {
+    scroll-snap-type: x mandatory; scroll-padding-inline: 14px; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scrollbar-width: none;
+  }
+  .ppg-template-site :where(.ppg-template-catalogue-nav, .ppg-template-catalogue-category-tabs, .ppg-template-catalogue-types)::-webkit-scrollbar { display: none; }
+  .ppg-template-site :where(.ppg-template-catalogue-nav-card, .ppg-template-catalogue-category-tab, .ppg-template-catalogue-types > *) { scroll-snap-align: start; flex-shrink: 0; }
+  .ppg-template-site .ppg-template-catalogue-types > * { flex-basis: min(82vw, 320px); }
+  .ppg-template-site .ppg-template-catalogue-nav-hint { display: block; }
+  .ppg-template-site .ppg-template-catalogue-category-tab { flex: 0 0 auto; }
 }
 
 /* Services catalogue: active tab badge must stay legible; offering cards fill the row. */
 html:not([data-theme="dark"]) .ppg-template-site .ppg-template-catalogue-category-tab.is-active .ppg-template-catalogue-category-tab-count { color: #2a3541; background: #fff; }
 @media (min-width: 721px) {
   .ppg-template-site .ppg-template-catalogue-types > .ppg-template-catalogue-type-motion { flex: 1 1 0; min-width: min(100%, 260px); max-width: none; }
+}
+
+/* =========================================================================
+   CMS section system — one compact, consistent design for every Page Builder
+   section type on slug pages. Spacing scale: 8 / 12 / 16 / 24. No section sits
+   inside a second padded box, and no card has a forced minimum height.
+   ========================================================================= */
+.ppg-template-site .ppg-cms-page.ppg-template-inner-page { --cms-gap: clamp(12px, 1.5vw, 18px); --cms-pad: clamp(16px, 2.2vw, 26px); padding-block: clamp(14px, 2.4vw, 28px) clamp(40px, 5vw, 64px); }
+
+/* Hero: shorter, tighter, never a full poster. */
+.ppg-template-site .ppg-cms-page.ppg-template-inner-page > .ppg-cms-hero { min-height: clamp(170px, 17vw, 250px); margin-bottom: var(--cms-gap); padding: clamp(20px, 3vw, 36px) clamp(20px, 3.4vw, 44px); border-radius: 22px; }
+.ppg-template-site .ppg-cms-page .ppg-cms-hero-content h1 { margin: 6px 0 8px; font-size: clamp(30px, 4vw, 50px); line-height: 1.05; }
+.ppg-template-site .ppg-cms-page .ppg-cms-breadcrumbs { margin-bottom: 8px; }
+.ppg-template-site .ppg-cms-page .ppg-cms-hero-actions { margin-top: 16px; }
+
+/* Section shell. */
+.ppg-template-site .ppg-cms-page .ppg-cms-section { margin-block: 0 var(--cms-gap); padding: var(--cms-pad); border-radius: 20px; }
+.ppg-template-site .ppg-cms-page .ppg-cms-section-cta,
+.ppg-template-site .ppg-cms-page .ppg-cms-section-donation { padding: 0; border: 0; background: transparent; box-shadow: none; }
+.ppg-template-site .ppg-cms-page .ppg-cms-section-heading { margin: 0 0 var(--cms-gap); gap: 8px clamp(16px, 3vw, 40px); align-items: end; }
+.ppg-template-site .ppg-cms-page .ppg-cms-section-heading h2 { max-width: 26ch; font-size: clamp(24px, 2.8vw, 36px); line-height: 1.1; }
+.ppg-template-site .ppg-cms-page .ppg-cms-section-heading > p { max-width: 52ch; font-size: 14.5px; line-height: 1.65; }
+.ppg-template-site .ppg-cms-page .ppg-cms-section-heading .ppg-template-eyebrow { margin: 0 0 6px; }
+@media (max-width: 760px) { .ppg-template-site .ppg-cms-page .ppg-cms-section-heading { flex-direction: column; align-items: flex-start; } }
+
+/* Grid + cards: content-height, tight internal rhythm, link pinned to the bottom. */
+.ppg-template-site .ppg-cms-page .ppg-cms-grid { gap: var(--cms-gap); }
+.ppg-template-site .ppg-cms-page .ppg-cms-card { min-height: 0; padding: 18px; gap: 0; border-radius: 16px; box-shadow: none; background: var(--tpl-paper); }
+.ppg-template-site .ppg-cms-page .ppg-cms-card > img { width: calc(100% + 36px); height: auto; aspect-ratio: 16 / 9; max-height: none; margin: -18px -18px 14px; border-radius: 16px 16px 0 0; }
+.ppg-template-site .ppg-cms-page .ppg-cms-card .ppg-cms-card-icon { width: 40px; height: 40px; margin: 0 0 12px; border-radius: 12px; }
+.ppg-template-site .ppg-cms-page .ppg-cms-card .ppg-cms-tag { align-self: flex-start; margin: 0 0 6px; }
+.ppg-template-site .ppg-cms-page .ppg-cms-card h3 { margin: 0 0 6px; font-size: clamp(17px, 1.6vw, 21px); line-height: 1.2; }
+.ppg-template-site .ppg-cms-page .ppg-cms-card p { margin: 0; font-size: 13.5px; line-height: 1.6; }
+.ppg-template-site .ppg-cms-page .ppg-cms-card-actions { padding-top: 12px; }
+.ppg-template-site .ppg-cms-page .ppg-cms-card .ppg-template-action-ghost { min-height: 0; padding: 0; font-size: 13px; }
+.ppg-template-site .ppg-cms-page .ppg-cms-card:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(26,38,49,.08); }
+.ppg-template-site .ppg-cms-page .ppg-cms-card-chips { margin-top: 10px; }
+html[data-theme="dark"] .ppg-template-site .ppg-cms-page .ppg-cms-card { background: var(--tpl-white) !important; }
+
+/* Stats: compact tiles, number first. */
+.ppg-template-site .ppg-cms-page .ppg-cms-stats { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)) !important; }
+.ppg-template-site .ppg-cms-page .ppg-cms-stats article { min-height: 0; padding: 16px 18px; gap: 2px; border-radius: 16px; box-shadow: none; background: var(--tpl-paper); }
+.ppg-template-site .ppg-cms-page .ppg-cms-stats .ppg-cms-card-icon { width: 34px; height: 34px; margin-bottom: 8px; }
+.ppg-template-site .ppg-cms-page .ppg-cms-stats strong { font-family: var(--tpl-serif); font-size: clamp(28px, 3.2vw, 40px); line-height: 1; color: var(--tpl-teal); }
+.ppg-template-site .ppg-cms-page .ppg-cms-stats h3 { margin: 4px 0 0; font-size: 13px; font-family: var(--tpl-sans); font-weight: 700; }
+.ppg-template-site .ppg-cms-page .ppg-cms-stats p { margin: 4px 0 0; font-size: 12.5px; }
+html[data-theme="dark"] .ppg-template-site .ppg-cms-page .ppg-cms-stats article { background: var(--tpl-white) !important; }
+
+/* Rich text: copy and image share the top edge, image is capped. */
+.ppg-template-site .ppg-cms-page .ppg-cms-richtext { align-items: start; gap: var(--cms-gap) clamp(18px, 3vw, 36px); }
+.ppg-template-site .ppg-cms-page .ppg-cms-richtext-copy { gap: 10px; }
+.ppg-template-site .ppg-cms-page .ppg-cms-richtext-copy p { font-size: 15px; line-height: 1.75; }
+.ppg-template-site .ppg-cms-page .ppg-cms-richtext > img { width: 100%; height: auto; max-height: 360px; margin: 0; object-fit: cover; border-radius: 16px; box-shadow: none; }
+.ppg-template-site .ppg-cms-page .ppg-cms-richtext:not(.has-media) .ppg-cms-richtext-copy { max-width: 76ch; }
+
+/* Timeline: a single rail with dots instead of a stack of boxes. */
+.ppg-template-site .ppg-cms-page .ppg-cms-timeline { position: relative; display: grid; gap: 0; padding-left: 22px; }
+.ppg-template-site .ppg-cms-page .ppg-cms-timeline::before { position: absolute; top: 6px; bottom: 6px; left: 5px; width: 2px; background: var(--tpl-line); content: ""; }
+.ppg-template-site .ppg-cms-page .ppg-cms-timeline li { position: relative; padding: 0 0 var(--cms-gap) 4px; border: 0; background: transparent !important; }
+.ppg-template-site .ppg-cms-page .ppg-cms-timeline li:last-child { padding-bottom: 0; }
+.ppg-template-site .ppg-cms-page .ppg-cms-timeline li::before { position: absolute; top: 4px; left: -22px; width: 12px; height: 12px; border: 2px solid var(--tpl-teal); border-radius: 50%; background: var(--tpl-white); content: ""; }
+.ppg-template-site .ppg-cms-page .ppg-cms-timeline h3 { margin: 2px 0 4px; font-size: 18px; }
+.ppg-template-site .ppg-cms-page .ppg-cms-timeline p { margin: 0 0 4px; font-size: 14px; line-height: 1.6; }
+
+/* Tables. */
+.ppg-template-site .ppg-cms-page .ppg-cms-table th, .ppg-template-site .ppg-cms-page .ppg-cms-table td { padding: 10px 14px; }
+
+/* Notice list / reports: date column + content, inline links. */
+.ppg-template-site .ppg-cms-page .ppg-cms-list { gap: 10px; }
+.ppg-template-site .ppg-cms-page .ppg-cms-list article { display: grid; grid-template-columns: minmax(96px, 150px) minmax(0, 1fr); gap: 2px 18px; align-items: start; padding: 14px 18px; border-radius: 14px; box-shadow: none; background: var(--tpl-paper); }
+.ppg-template-site .ppg-cms-page .ppg-cms-list article > time { grid-row: 1 / span 3; margin: 2px 0 0; }
+.ppg-template-site .ppg-cms-page .ppg-cms-list article > :not(time) { grid-column: 2; }
+.ppg-template-site .ppg-cms-page .ppg-cms-list article:not(:has(time)) { grid-template-columns: minmax(0, 1fr); }
+.ppg-template-site .ppg-cms-page .ppg-cms-list article:not(:has(time)) > * { grid-column: 1; }
+.ppg-template-site .ppg-cms-page .ppg-cms-list h3 { margin: 0; font-size: 17px; }
+.ppg-template-site .ppg-cms-page .ppg-cms-list p { margin: 0; font-size: 13.5px; }
+.ppg-template-site .ppg-cms-page .ppg-cms-list .ppg-template-action-ghost { justify-self: start; min-height: 0; padding: 4px 0 0; }
+.ppg-template-site .ppg-cms-page .ppg-cms-list article:hover { transform: none; box-shadow: none; border-color: var(--tpl-teal); }
+html[data-theme="dark"] .ppg-template-site .ppg-cms-page .ppg-cms-list article { background: var(--tpl-white) !important; }
+@media (max-width: 640px) { .ppg-template-site .ppg-cms-page .ppg-cms-list article { grid-template-columns: minmax(0, 1fr); } .ppg-template-site .ppg-cms-page .ppg-cms-list article > time { grid-row: auto; } .ppg-template-site .ppg-cms-page .ppg-cms-list article > :not(time) { grid-column: 1; } }
+
+/* Gallery: uniform tiles. */
+.ppg-template-site .ppg-cms-page .ppg-cms-gallery-grid figure.ppg-cms-card { padding: 0; }
+.ppg-template-site .ppg-cms-page .ppg-cms-gallery-grid figure > img { width: 100%; height: auto; aspect-ratio: 4 / 3; min-height: 0; margin: 0; border-radius: 16px 16px 0 0; }
+.ppg-template-site .ppg-cms-page .ppg-cms-gallery-grid figcaption { padding: 10px 14px 12px; }
+
+/* Contact: details beside locations, form full width below. */
+.ppg-template-site .ppg-cms-page .ppg-cms-contact { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--cms-gap); align-items: start; }
+.ppg-template-site .ppg-cms-page .ppg-cms-contact-list { margin: 0; }
+.ppg-template-site .ppg-cms-page .ppg-cms-contact > :where(.ppg-cms-location-cards, .ppg-cms-location-map, .ppg-cms-contact-form-section) { grid-column: 1 / -1; }
+.ppg-template-site .ppg-cms-page .ppg-cms-location-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)) !important; }
+
+/* CTA banner. */
+.ppg-template-site .ppg-cms-page .ppg-cms-cta { padding: clamp(16px, 2.4vw, 26px) clamp(18px, 3vw, 32px); border-radius: 18px; }
+
+/* Services and job layouts: remove the large vertical bands. */
+.ppg-template-site .ppg-cms-page .ppg-template-detail-overview,
+.ppg-template-site .ppg-cms-page .ppg-template-detail-process,
+.ppg-template-site .ppg-cms-page .ppg-template-detail-offerings { padding-block: clamp(22px, 3vw, 36px); }
+.ppg-template-site .ppg-cms-page .ppg-template-detail-steps li, .ppg-template-site .ppg-cms-page .ppg-template-detail-offering { min-height: 0; }
+.ppg-template-site .ppg-template-catalogue-service { padding-block: clamp(26px, 3.4vw, 44px); }
+.ppg-template-site .ppg-template-catalogue-service-head { margin-bottom: clamp(14px, 2vw, 22px); }
+.ppg-template-site .ppg-template-catalogue-category { padding: clamp(16px, 2vw, 24px); }
+.ppg-template-site .ppg-template-catalogue-category-heading { margin-bottom: 12px; padding-bottom: 12px; }
+.ppg-template-site .ppg-template-catalogue-types { padding-block: 8px 12px; }
+.ppg-template-site .ppg-template-catalogue-categories { gap: 14px; }
+.ppg-template-site .ppg-cms-page .ppg-cms-job-meta { margin-bottom: 14px; }
+.ppg-template-site .ppg-cms-page .ppg-cms-hero-content { padding: 0; }
+.ppg-template-site .ppg-cms-page .ppg-cms-timeline { grid-template-columns: minmax(0, 1fr); }
+html[data-theme="dark"] .ppg-template-site .ppg-cms-page .ppg-cms-tag { color: #c4d2da !important; }
+html[data-theme="dark"] .ppg-template-site .ppg-cms-page .ppg-cms-stats strong { color: #9fc9d6 !important; }
+html[data-theme="dark"] .ppg-template-site .ppg-cms-page .ppg-cms-timeline li::before { background: var(--tpl-white); border-color: #9fc9d6; }
+
+/* =========================================================================
+   Audit fixes — readable minimum sizes on the public site, AA contrast for
+   accent labels, and mobile-safe form controls (16px stops iOS zoom-on-focus).
+   ========================================================================= */
+.ppg-template-site .ppg-footer-bottom, .ppg-template-site .ppg-form-privacy { font-size: 12px; line-height: 1.6; }
+.ppg-template-site .ppg-contact-form label, .ppg-template-site .ppg-newsletter-panel label { font-size: 13px; }
+.ppg-template-site .ppg-reason-grid p { font-size: 14px; line-height: 1.65; }
+.ppg-template-site .ppg-community-commitment small, .ppg-template-site .ppg-float-card small, .ppg-template-site .ppg-email-list span { font-size: 12px; }
+.ppg-template-site .ppg-email-list strong { font-size: 13px; }
+.ppg-template-site .ppg-newsletter-panel > .ppg-template-eyebrow { font-size: 11px; }
+.ppg-template-site .ppg-newsletter-panel > small { font-size: 12px; }
+
+/* Coral accent text on white is 3.2:1; use a deeper coral for small labels (light theme only). */
+html:not([data-theme="dark"]) .ppg-template-site .ppg-cms-page .ppg-cms-timeline strong,
+html:not([data-theme="dark"]) .ppg-template-site .ppg-cms-page .ppg-cms-list time { color: #b23f25; }
+
+@media (max-width: 760px) {
+  .ppg-template-site :where(.ppg-contact-form, .ppg-newsletter-panel, .ppg-job-form, .ppg-cms-contact-form-section) :where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) { font-size: 16px; }
+}
+/* Never let long unbroken strings (emails, URLs, German-style compounds) push a card wider than the screen. */
+.ppg-template-site .ppg-cms-page :where(h1, h2, h3, p, li, td, a, dd) { overflow-wrap: anywhere; }
+.ppg-template-site .ppg-cms-page :where(img, video, iframe, table) { max-width: 100%; }
+/* Visible keyboard focus inside the modal and mobile nav. */
+.ppg-template-site :where(.ppg-newsletter-panel, .ppgh-mobile-panel) :where(a, button, input):focus-visible { outline: 3px solid var(--tpl-sky, #9fc9d6); outline-offset: 2px; }
+
+/* =========================================================================
+   Responsive tiers for CMS grids. Column counts are set inline from the CMS
+   (cards, gallery, collections), so tiers need !important:
+   desktop = editor's choice (max 4) -> <=1100px 3 -> <=900px 2 -> <=560px mobile setting (1 or 2).
+   ========================================================================= */
+@media (max-width: 1100px) {
+  .ppg-template-site .ppg-cms-page :where(.ppg-cms-grid, .ppg-cms-collection-feed-grid, .ppg-cms-carousel-track-collection):not(.ppg-cms-stats):not(.ppg-cms-location-cards)[style*="repeat(4"] { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+}
+@media (max-width: 900px) {
+  .ppg-template-site .ppg-cms-page :where(.ppg-cms-grid, .ppg-cms-collection-feed-grid):not(.ppg-cms-stats):not(.ppg-cms-location-cards)[style*="repeat("] { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .ppg-template-site .ppg-cms-page .ppg-cms-collection-feed-masonry { column-count: 2 !important; }
+  .ppg-template-site .ppg-cms-page .ppg-cms-richtext.has-media { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .ppg-template-site .ppg-cms-page :where(.ppg-cms-grid, .ppg-cms-collection-feed-grid):not(.ppg-cms-stats):not(.ppg-cms-location-cards)[style*="repeat("] { grid-template-columns: repeat(var(--ppg-cms-mobile-columns, var(--ppg-feed-mobile-columns, 1)), minmax(0, 1fr)) !important; }
+  .ppg-template-site .ppg-cms-page .ppg-cms-collection-feed-masonry { column-count: 1 !important; }
+  .ppg-template-site .ppg-cms-page { --cms-pad: 14px; }
+  .ppg-template-site .ppg-cms-page .ppg-cms-section { border-radius: 16px; }
+  .ppg-template-site .ppg-cms-page .ppg-cms-card { padding: 14px; }
+  .ppg-template-site .ppg-cms-page .ppg-cms-card > img { width: calc(100% + 28px); margin: -14px -14px 12px; }
+  .ppg-template-site .ppg-cms-page .ppg-cms-hero-content h1 { font-size: clamp(26px, 8vw, 32px); }
+  .ppg-template-site .ppg-cms-page .ppg-cms-job-meta { grid-template-columns: minmax(0, 1fr); }
+  .ppg-template-site .ppg-cms-page .ppg-cms-contact { grid-template-columns: minmax(0, 1fr); }
+  .ppg-template-site .ppg-cms-page .ppg-cms-richtext > img { max-height: 240px; }
+}
+/* Two-up mobile cards need tighter type so words do not break mid-way. */
+@media (max-width: 560px) {
+  .ppg-template-site .ppg-cms-page .ppg-cms-grid[style*="--ppg-cms-mobile-columns: 2"] .ppg-cms-card h3,
+  .ppg-template-site .ppg-cms-page .ppg-cms-grid[style*="--ppg-cms-mobile-columns:2"] .ppg-cms-card h3 { font-size: 15px; }
+  .ppg-template-site .ppg-cms-page .ppg-cms-grid[style*="--ppg-cms-mobile-columns: 2"] .ppg-cms-card p,
+  .ppg-template-site .ppg-cms-page .ppg-cms-grid[style*="--ppg-cms-mobile-columns:2"] .ppg-cms-card p { font-size: 12.5px; }
+}
+/* Very wide screens: keep line length and card sizes comfortable. */
+@media (min-width: 1600px) {
+  .ppg-template-site .ppg-cms-page.ppg-template-inner-page { --cms-pad: 30px; }
+}
+
+/* Mobile drawer: every row is a full-width, 44px+ tap target. */
+@media (max-width: 1199.98px) {
+  .ppgh-nav.ppgh-drawer-portal .ppgh-item > .ppgh-link,
+  .ppgh-nav.ppgh-drawer-portal .ppgh-leaf > .ppgh-panel-link,
+  .ppgh-nav.ppgh-drawer-portal .ppgh-leaf > a { display: flex !important; width: 100%; box-sizing: border-box; align-items: center; }
+  .ppgh-nav.ppgh-drawer-portal .ppgh-panel-link { justify-content: space-between; gap: 10px; min-height: 48px; }
+  .ppgh-nav.ppgh-drawer-portal .ppgh-link,
+  .ppgh-nav.ppgh-drawer-portal .ppgh-caret,
+  .ppgh-nav.ppgh-drawer-portal .ppgh-panel-link,
+  .ppgh-nav.ppgh-drawer-portal .ppgh-icon-btn,
+  .ppgh-nav.ppgh-drawer-portal .ppgh-cta { touch-action: manipulation; -webkit-tap-highlight-color: rgba(47,86,102,.18); }
+  .ppgh-nav.ppgh-drawer-portal .ppgh-icon-btn { width: 44px; height: 44px; }
+  .ppgh-nav.ppgh-drawer-portal .ppgh-folder-toggle {
+    flex: 1 1 auto; min-height: 48px; padding: 0 6px; border: 0; background: transparent; text-align: left;
+    font: inherit; cursor: pointer; border-radius: 6px; touch-action: manipulation;
+  }
+  .ppgh-nav.ppgh-drawer-portal .ppgh-folder-toggle.ppgh-heading { font-size: 12px; padding: 8px 10px; }
+  .ppgh-nav.ppgh-drawer-portal .ppgh-folder-toggle:focus-visible,
+  .ppgh-nav.ppgh-drawer-portal .ppgh-link:focus-visible,
+  .ppgh-nav.ppgh-drawer-portal .ppgh-panel-link:focus-visible,
+  .ppgh-nav.ppgh-drawer-portal .ppgh-caret:focus-visible { outline: 2px solid #2f5666; outline-offset: -2px; }
+}
+@media (max-width: 1199.98px) {
+  .ppgh-nav.ppgh-drawer-portal .ppgh-drawer-brand { min-height: 44px; align-items: center; }
 }

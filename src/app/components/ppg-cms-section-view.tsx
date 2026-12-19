@@ -6,6 +6,7 @@ import { sectionDesignStyle } from '../lib/ppg-section-design'
 import { safeHref, sameCopy, text, typographyStyle } from '../lib/cms-page-utils'
 import type { FeedItem } from '@cms-kit/core/content/components'
 import PpgContactForm from './ppg-contact-form'
+import { PpgTemplateAction, PpgTemplateCard, PpgTemplateIcon, PpgTemplateSectionHeading } from './template/ppg-template-ui'
 import { normalizeMediaSrc } from '@cms-kit/core/mediaUrl'
 
 const mediaSrc = (value?: string | null) => normalizeMediaSrc(value)
@@ -35,7 +36,7 @@ const CARD_ICONS = {
 } as const
 function CmsItemIcon({ name }: { name?: string }) {
   const Icon = name && Object.prototype.hasOwnProperty.call(CARD_ICONS, name) ? CARD_ICONS[name as keyof typeof CARD_ICONS] : null
-  return Icon ? <span className="ppg-cms-card-icon" aria-hidden="true"><Icon size={22} strokeWidth={1.7} /></span> : null
+  return Icon ? <PpgTemplateIcon className="ppg-cms-card-icon"><Icon size={22} strokeWidth={1.7} /></PpgTemplateIcon> : null
 }
 function responsiveGridStyle(columns = 3, mobileColumns = 1): CSSProperties {
   return {
@@ -54,7 +55,7 @@ function CmsCard({ image, imageAlt = '', media, icon, tag, lead, title, titleSty
   body?: string; bodyStyle?: CSSProperties; chips?: string[]; extra?: ReactNode; href?: string; actionLabel?: string; attachment?: string
   style?: CSSProperties; className?: string
 }) {
-  return <article className={`ppg-cms-card ${className}`.trim()} style={style} data-linked={href ? 'true' : undefined}>
+  return <PpgTemplateCard className={`ppg-cms-card ${className}`.trim()} style={style} linked={Boolean(href)}>
     {image ? <img src={mediaSrc(image)} alt={imageAlt} loading="lazy" /> : media}
     {icon && <CmsItemIcon name={icon} />}
     {tag && <span className="ppg-cms-tag">{tag}</span>}
@@ -64,10 +65,10 @@ function CmsCard({ image, imageAlt = '', media, icon, tag, lead, title, titleSty
     {chips && chips.length > 0 && <ul className="ppg-cms-card-chips">{chips.map((chip, index) => <li key={index}>{chip}</li>)}</ul>}
     {extra}
     {(href || attachment) && <div className="ppg-cms-card-actions">
-      {href && <ActionLink href={href} className="ppg-cms-card-primary" ariaLabel={`${actionLabel}: ${title}`}>{actionLabel}</ActionLink>}
-      {attachment && <a className="ppg-button ppg-button-secondary" href={safeHref(attachment)} target="_blank" rel="noopener noreferrer">Open attachment</a>}
+      {href && <PpgTemplateAction href={safeHref(href)} variant="ghost" className="ppg-cms-card-primary" ariaLabel={`${actionLabel}: ${title}`}>{actionLabel}</PpgTemplateAction>}
+      {attachment && <PpgTemplateAction href={safeHref(attachment)} variant="secondary" target="_blank">Open attachment</PpgTemplateAction>}
     </div>}
-  </article>
+  </PpgTemplateCard>
 }
 
 function DatabaseCollection({ items, config }: { items: FeedItem[]; config: ContentCollectionConfig }) {
@@ -214,20 +215,13 @@ export default function PpgCmsSectionView({ section, pageTypography, pageSlug, c
   const chipsOf = (item: any) => Array.isArray(item.chips) ? item.chips.map((chip: string | Bilingual) => text(chip)) : undefined
   const type = liveCollection ? null : section.type
   const s = section as PageSection & Record<string, any>
-  // Keep the CTA body tied to its discriminated union member. The `type` alias
-  // above is nullable for live collections and therefore cannot narrow `section`.
-  const ctaBody = section.type === 'cta' ? section.body : undefined
 
   return <section id={anchorId} className={sectionClass} data-section-id={section.sectionId || undefined} data-section-design={design ? 'custom' : undefined} data-hide-mobile={design?.hideOnMobile ? 'true' : undefined} data-hide-desktop={design?.hideOnDesktop ? 'true' : undefined} style={sectionStyle}>
-    {(!isHomeHero && (eyebrow || showHeading || showIntro)) && <>
-      {eyebrow && <p className="ppg-cms-eyebrow" style={eyebrowStyle}>{eyebrow}</p>}
-      {showHeading && <h2 style={headingStyle}>{heading}</h2>}
-      {showIntro && <p className="ppg-cms-intro" style={bodyStyle}>{intro}</p>}
-    </>}
+    {(!isHomeHero && (eyebrow || showHeading || showIntro)) && <PpgTemplateSectionHeading className="ppg-cms-section-heading" eyebrow={eyebrow} eyebrowStyle={eyebrowStyle} title={showHeading ? heading : undefined} titleStyle={headingStyle} description={showIntro ? intro : undefined} descriptionStyle={bodyStyle} />}
     {isHomeHero && showIntro && <p className="ppg-cms-intro" style={bodyStyle}>{intro}</p>}
     {liveCollection && <DatabaseCollection items={section.resolvedFeedItems || []} config={collectionDisplayConfig} />}
 
-    {type === 'richText' && <div className={`ppg-cms-richtext${s.reverse ? ' ppg-cms-richtext-reverse' : ''}${s.image?.src ? ' has-media' : ''}`}><div className="ppg-cms-richtext-copy" style={bodyStyle}>{bodyParts.map((paragraph, index) => <p key={index}>{text(paragraph)}</p>)}</div>{s.image?.src && <img src={mediaSrc(s.image.src)} alt={text(s.image.alt)} loading="lazy" />}</div>}
+    {type === 'richText' && <div className={`ppg-cms-richtext${s.reverse ? ' ppg-cms-richtext-reverse' : ''}${s.image?.src ? ' has-media' : ''}`}><div className="ppg-cms-richtext-copy" style={bodyStyle}>{bodyParts.filter((part) => !sameCopy(text(part), pageSubtitle)).map((paragraph, index) => <p key={index}>{text(paragraph)}</p>)}</div>{s.image?.src && <img src={mediaSrc(s.image.src)} alt={text(s.image.alt)} loading="lazy" />}</div>}
 
     {type === 'stats' && <div className="ppg-cms-grid ppg-cms-stats">{items.map((item, index) => <article key={index}>{item.image?.src ? <img className="ppg-cms-stat-image" src={mediaSrc(item.image.src)} alt={text(item.image.alt, text(item.label))} loading="lazy" /> : <CmsItemIcon name={item.icon} />}<strong>{item.value}</strong><h3>{text(item.label)}</h3>{item.note && <p style={bodyStyle}>{text(item.note)}</p>}</article>)}</div>}
 
@@ -252,11 +246,11 @@ export default function PpgCmsSectionView({ section, pageTypography, pageSlug, c
         : (s.sourceUrl || s.poster) ? <a className="ppg-cms-video-link" href={safeHref(s.sourceUrl || s.poster)} target="_blank" rel="noopener noreferrer">{s.poster && <img className="ppg-cms-video-poster" src={mediaSrc(s.poster)} alt="" loading="lazy" />}<span><Play size={16} aria-hidden="true" /> Watch video</span></a> : null}
     </div>}
 
-    {type === 'cta' && <div className="ppg-cms-cta">{text(ctaBody) && <p style={bodyStyle}>{text(ctaBody)}</p>}<div><SectionButtons section={section} /></div></div>}
+    {type === 'cta' && <div className="ppg-cms-cta">{text(s.body) && <p style={bodyStyle}>{text(s.body)}</p>}<div><SectionButtons section={section} /></div></div>}
 
-    {type === 'noticeList' && <div className="ppg-cms-list">{items.map((item, index) => <article key={index}>{item.date && <time>{item.date}</time>}<h3>{text(item.title)}</h3>{item.body && <p style={bodyStyle}>{text(item.body)}</p>}{item.href && <ActionLink href={item.href} ariaLabel={`Read more: ${text(item.title)}`}>Read more</ActionLink>}</article>)}</div>}
+    {type === 'noticeList' && <div className="ppg-cms-list">{items.map((item, index) => <article key={index}>{item.date && <time>{item.date}</time>}<h3>{text(item.title)}</h3>{item.body && <p style={bodyStyle}>{text(item.body)}</p>}{item.href && <PpgTemplateAction href={safeHref(item.href)} variant="ghost" ariaLabel={`Read more: ${text(item.title)}`}>Read more</PpgTemplateAction>}</article>)}</div>}
 
-    {type === 'reports' && <div className="ppg-cms-list">{items.map((item, index) => <article key={index}><h3>{text(item.title)}</h3>{item.description && <p style={bodyStyle}>{text(item.description)}</p>}{item.publishedAt && <time>{item.publishedAt}</time>}{item.file && <a className="ppg-cms-report-link" href={safeHref(item.file)} target="_blank" rel="noopener noreferrer">Open report</a>}</article>)}</div>}
+    {type === 'reports' && <div className="ppg-cms-list">{items.map((item, index) => <article key={index}><h3>{text(item.title)}</h3>{item.description && <p style={bodyStyle}>{text(item.description)}</p>}{item.publishedAt && <time>{item.publishedAt}</time>}{item.file && <PpgTemplateAction className="ppg-cms-report-link" href={safeHref(item.file)} variant="ghost" target="_blank">Open report</PpgTemplateAction>}</article>)}</div>}
 
     {type === 'contact' && <div className="ppg-cms-contact">
       {(text(s.address) || phones.length > 0 || emails.length > 0) && <ul className="ppg-cms-contact-list">

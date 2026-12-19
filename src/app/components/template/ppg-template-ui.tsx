@@ -28,20 +28,28 @@ export function PpgTemplateSectionHeading({
   description,
   className = '',
   light = false,
+  id,
+  eyebrowStyle,
+  titleStyle,
+  descriptionStyle,
 }: {
   eyebrow?: ReactNode
   title?: ReactNode
   description?: ReactNode
   className?: string
   light?: boolean
+  id?: string
+  eyebrowStyle?: CSSProperties
+  titleStyle?: CSSProperties
+  descriptionStyle?: CSSProperties
 }) {
   return (
-    <header className={`ppg-template-section-heading${light ? ' is-light' : ''} ${className}`.trim()}>
+    <header id={id} className={`ppg-template-section-heading${light ? ' is-light' : ''} ${className}`.trim()}>
       <div>
-        <PpgTemplateEyebrow light={light}>{eyebrow}</PpgTemplateEyebrow>
-        {title ? <h2>{title}</h2> : null}
+        {eyebrow ? <div style={eyebrowStyle}><PpgTemplateEyebrow light={light}>{eyebrow}</PpgTemplateEyebrow></div> : null}
+        {title ? <h2 style={titleStyle}>{title}</h2> : null}
       </div>
-      {description ? <p>{description}</p> : null}
+      {description ? <p style={descriptionStyle}>{description}</p> : null}
     </header>
   )
 }
@@ -75,8 +83,8 @@ export function PpgTemplateAction({
   return <Link className={classes} href={resolved.href} aria-label={ariaLabel} onClick={onClick}>{content}</Link>
 }
 
-export function PpgTemplateCard({ children, className = '', as: Element = 'article' }: { children: ReactNode; className?: string; as?: 'article' | 'div' | 'li' }) {
-  return <Element className={`ppg-template-card ${className}`.trim()}>{children}</Element>
+export function PpgTemplateCard({ children, className = '', as: Element = 'article', style, linked }: { children: ReactNode; className?: string; as?: 'article' | 'div' | 'li'; style?: CSSProperties; linked?: boolean }) {
+  return <Element className={`ppg-template-card ${className}`.trim()} style={style} data-linked={linked ? 'true' : undefined}>{children}</Element>
 }
 
 export function PpgTemplateIcon({ children, className = '' }: { children: ReactNode; className?: string }) {

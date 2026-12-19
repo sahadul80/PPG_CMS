@@ -248,11 +248,25 @@ export default function PpgSiteHeaderClient({
     return () => document.removeEventListener("keydown", trapTab);
   }, [drawerOpen]);
 
-  const renderLink = (item: MenuItem, variant: "top" | "panel", current: boolean): ReactNode => {
+  const renderLink = (item: MenuItem, variant: "top" | "panel", current: boolean, path?: string[]): ReactNode => {
     if (item.folder) {
-      return variant === "top"
-        ? <span className="ppgh-link ppgh-folder-label">{item.label}</span>
-        : <span className="ppgh-heading">{item.label}</span>;
+      const cls = variant === "top" ? "ppgh-link ppgh-folder-label" : "ppgh-heading";
+      // In the drawer a folder label has no page to open, so the whole label
+      // toggles its submenu instead of being a dead tap target.
+      if (!isDesktop && path && item.children.length) {
+        return (
+          <button
+            type="button"
+            className={`${cls} ppgh-folder-toggle`}
+            aria-expanded={isOpen(path)}
+            aria-controls={domId(path)}
+            onClick={() => toggle(path)}
+          >
+            {item.label}
+          </button>
+        );
+      }
+      return <span className={cls}>{item.label}</span>;
     }
     const className = `${variant === "top" ? "ppgh-link" : "ppgh-panel-link"}${current ? " is-active" : ""}`;
     const content = variant === "top"
@@ -287,7 +301,7 @@ export default function PpgSiteHeaderClient({
       return (
         <div key={key} className={`ppgh-sub${open ? " is-open" : ""}`}>
           <div className="ppgh-sub-head">
-            {renderLink(item, "panel", !item.folder && isPageActive(pathname, item.href))}
+            {renderLink(item, "panel", !item.folder && isPageActive(pathname, item.href), path)}
             <button
               type="button"
               className="ppgh-caret"
@@ -400,7 +414,7 @@ export default function PpgSiteHeaderClient({
               onBlur={onGroupBlur(group.id)}
             >
               <div className="ppgh-trigger">
-                {renderLink(group, "top", current)}
+                {renderLink(group, "top", current, path)}
                 <button
                   type="button"
                   className="ppgh-caret"
