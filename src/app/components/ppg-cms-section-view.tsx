@@ -214,6 +214,9 @@ export default function PpgCmsSectionView({ section, pageTypography, pageSlug, c
   const chipsOf = (item: any) => Array.isArray(item.chips) ? item.chips.map((chip: string | Bilingual) => text(chip)) : undefined
   const type = liveCollection ? null : section.type
   const s = section as PageSection & Record<string, any>
+  // Keep the CTA body tied to its discriminated union member. The `type` alias
+  // above is nullable for live collections and therefore cannot narrow `section`.
+  const ctaBody = section.type === 'cta' ? section.body : undefined
 
   return <section id={anchorId} className={sectionClass} data-section-id={section.sectionId || undefined} data-section-design={design ? 'custom' : undefined} data-hide-mobile={design?.hideOnMobile ? 'true' : undefined} data-hide-desktop={design?.hideOnDesktop ? 'true' : undefined} style={sectionStyle}>
     {(!isHomeHero && (eyebrow || showHeading || showIntro)) && <>
@@ -249,7 +252,7 @@ export default function PpgCmsSectionView({ section, pageTypography, pageSlug, c
         : (s.sourceUrl || s.poster) ? <a className="ppg-cms-video-link" href={safeHref(s.sourceUrl || s.poster)} target="_blank" rel="noopener noreferrer">{s.poster && <img className="ppg-cms-video-poster" src={mediaSrc(s.poster)} alt="" loading="lazy" />}<span><Play size={16} aria-hidden="true" /> Watch video</span></a> : null}
     </div>}
 
-    {type === 'cta' && <div className="ppg-cms-cta">{text(section.body) && <p style={bodyStyle}>{text(section.body)}</p>}<div><SectionButtons section={section} /></div></div>}
+    {type === 'cta' && <div className="ppg-cms-cta">{text(ctaBody) && <p style={bodyStyle}>{text(ctaBody)}</p>}<div><SectionButtons section={section} /></div></div>}
 
     {type === 'noticeList' && <div className="ppg-cms-list">{items.map((item, index) => <article key={index}>{item.date && <time>{item.date}</time>}<h3>{text(item.title)}</h3>{item.body && <p style={bodyStyle}>{text(item.body)}</p>}{item.href && <ActionLink href={item.href} ariaLabel={`Read more: ${text(item.title)}`}>Read more</ActionLink>}</article>)}</div>}
 
