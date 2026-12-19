@@ -3,6 +3,7 @@ import { ArrowUpRight, Check, ClipboardCheck, Clock3, Users } from 'lucide-react
 import type { Operation, Service } from '../../lib/cms-types'
 import { PpgTemplateCard, PpgTemplateEyebrow, PpgTemplateSectionHeading } from './ppg-template-ui'
 import PpgReveal from '../ppg-reveal'
+import { sameCopy } from '../../lib/cms-page-utils'
 
 const processIcons = [ClipboardCheck, Users, Clock3, Check]
 
@@ -15,13 +16,23 @@ export default function PpgTemplateServiceDetail({
   childServices,
   operation,
   showOverview = false,
+  pageTitle,
+  pageSubtitle,
 }: {
   service: Service
   childServices: Service[]
   operation?: Operation
   showOverview?: boolean
+  /** The page hero already shows these, so the overview must not repeat them. */
+  pageTitle?: string
+  pageSubtitle?: string
 }) {
   const steps = operation?.steps || []
+  const nameRepeatsHero = sameCopy(service.name, pageTitle)
+  const taglineRepeatsHero = sameCopy(service.tagline, pageSubtitle)
+  const overviewTitle = nameRepeatsHero ? (service.tagline && !taglineRepeatsHero ? service.tagline : 'What this service covers') : service.name
+  const showTagline = Boolean(service.tagline) && !taglineRepeatsHero && overviewTitle !== service.tagline
+  const showDescription = Boolean(service.description) && !sameCopy(service.description, pageSubtitle)
   const hasProcess = Boolean(operation && (operation.summary || steps.length))
   const offeringGroups = childServices.reduce<Array<{ category: string; description?: string; items: Service[] }>>((groups, child) => {
     const category = child.serviceCategory || 'Service areas'
@@ -36,9 +47,9 @@ export default function PpgTemplateServiceDetail({
       <div className="ppg-container">
         <div className="ppg-template-detail-overview-copy">
           <PpgTemplateEyebrow>SERVICE OVERVIEW</PpgTemplateEyebrow>
-          <h2 id="ppg-template-detail-overview-title">{service.name}</h2>
-          {service.tagline ? <p className="ppg-template-detail-overview-tagline">{service.tagline}</p> : null}
-          {service.description ? <p>{service.description}</p> : null}
+          <h2 id="ppg-template-detail-overview-title">{overviewTitle}</h2>
+          {showTagline ? <p className="ppg-template-detail-overview-tagline">{service.tagline}</p> : null}
+          {showDescription ? <p>{service.description}</p> : null}
           <div className="ppg-template-service-actions">
             <Link className="ppg-template-action ppg-template-action-primary" href={`/contact?service=${encodeURIComponent(service.name)}`}>Discuss your requirements <span aria-hidden="true">↗</span></Link>
             <Link className="ppg-template-action ppg-template-action-secondary" href="/services">All services <span aria-hidden="true">↗</span></Link>

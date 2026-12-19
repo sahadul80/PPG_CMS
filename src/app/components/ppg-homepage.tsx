@@ -7,7 +7,7 @@ import {
   Store, Truck, School, Globe2, Search,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import type { CmsTypography, PageData, PageSection } from '@cms-kit/core/types/entityType'
+import type { PageData, PageSection } from '@cms-kit/core/types/entityType'
 import type { FeedItem } from '@cms-kit/core/content/components'
 import type { Branch } from '@cms-kit/core/types/branch'
 import type { ExternalValue } from '@cms-kit/core/types/json'
@@ -18,6 +18,7 @@ import PpgReveal from './ppg-reveal'
 import PpgStepsCarousel from './ppg-steps-carousel'
 import PpgCmsSectionView from './ppg-cms-section-view'
 import { sectionDesignStyle } from '../lib/ppg-section-design'
+import { typographyStyle } from '../lib/cms-page-utils'
 import { getPpgHomepageCollections, getPpgSiteContent } from '../lib/ppg-site-content'
 import { getSiteGlobal } from '@cms-kit/page-builder/documents'
 import { dedupePageSections } from '@cms-kit/core/content/component-policy'
@@ -29,30 +30,6 @@ import { PpgTemplateFeatureGrid, PpgTemplateMissionSection } from './template/pp
 
 type AnySection = PageSection & Record<string, any>
 type HomePageData = PageData
-
-function pageTypographyStyle(value?: CmsTypography): CSSProperties {
-  if (!value) return {}
-  const fonts: Record<NonNullable<CmsTypography['fontFamily']>, string> = {
-    inherit: 'inherit', system: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-    arial: 'Arial, Helvetica, sans-serif', georgia: 'Georgia, serif', times: '"Times New Roman", Times, serif',
-    inter: 'Inter, system-ui, sans-serif', roboto: 'Roboto, Arial, sans-serif',
-  }
-  const style = {} as CSSProperties & {
-    '--ppg-page-typography-color-light'?: string
-    '--ppg-page-typography-color-dark'?: string
-  }
-  if (value.fontFamily) style.fontFamily = fonts[value.fontFamily]
-  if (value.fontWeight) style.fontWeight = value.fontWeight
-  if (Number.isFinite(value.fontSize)) style.fontSize = `${value.fontSize}px`
-  const lightColor = value.color && /^#[0-9a-f]{6}$/i.test(value.color) ? value.color : undefined
-  const darkColor = value.dark?.color && /^#[0-9a-f]{6}$/i.test(value.dark.color) ? value.dark.color : undefined
-  if (lightColor || darkColor) style.color = 'var(--ppg-page-typography-color, inherit)'
-  if (lightColor) style['--ppg-page-typography-color-light'] = lightColor
-  if (darkColor) style['--ppg-page-typography-color-dark'] = darkColor
-  if (Number.isFinite(value.letterSpacing)) style.letterSpacing = `${value.letterSpacing}em`
-  if (Number.isFinite(value.lineHeight)) style.lineHeight = value.lineHeight
-  return style
-}
 
 const serviceVisuals: Record<string, { image: string; alt: string; eyebrow: string }> = {
   'visa-processing': { image: '/img/about-3.jpg', alt: 'Passports and travel documents', eyebrow: 'VISA & APPLICATION SUPPORT' },
@@ -108,7 +85,7 @@ function buttonVariantClass(variant: unknown, fallback: string) {
 function buttonTarget(action: unknown, destination: string): '_blank' | undefined {
   return action === 'external' || /^https?:\/\//i.test(destination) ? '_blank' : undefined
 }
-function buttonRel(target: '_blank' | undefined) { return target ? 'noreferrer' : undefined }
+function buttonRel(target: '_blank' | undefined) { return target ? 'noopener noreferrer' : undefined }
 function button(section: AnySection, fallbackLabel: string, fallbackHref: string) {
   const config = record(section.buttonConfig)
   const primary = record(section.primary)
@@ -215,6 +192,15 @@ function inferHomeComponent(section: AnySection, index: number): string | undefi
   return undefined
 }
 
+/** One heading block for every homepage section: empty eyebrow / intro are not rendered. */
+function SectionHead({ eyebrow, title, intro, className = '' }: { eyebrow?: string; title?: string; intro?: string; className?: string }) {
+  if (!eyebrow && !title && !intro) return null
+  return <div className={`ppg-section-heading ${className}`.trim()}>
+    <div>{eyebrow ? <p className="ppg-kicker">{eyebrow}</p> : null}{title ? <h2>{title}</h2> : null}</div>
+    {intro ? <p>{intro}</p> : null}
+  </div>
+}
+
 function renderHero(section: AnySection, content: CmsContent) {
   const slides = Array.isArray(section.items) ? section.items.map(record) : []
   const primary = button(section, 'Request a quote', '#contact')
@@ -269,7 +255,7 @@ function renderHero(section: AnySection, content: CmsContent) {
             <span><Icon size={24} strokeWidth={1.7} aria-hidden="true" /></span><small>{label}</small>
           </a>
         })}
-        {slides[0]?.image?.src && <div className="ppg-template-orbit-photo"><img src={imageSource(slides[0].image.src)} alt={imageAlt(slides[0].image, bi(slides[0].title))} /></div>}
+        {slides[0]?.image?.src && <div className="ppg-template-orbit-photo"><img src={imageSource(slides[0].image.src)} alt={imageAlt(slides[0].image, bi(slides[0].title))} fetchPriority="high" decoding="async" /></div>}
         {slides.length > 1 && <div className="ppg-template-hero-slide-list" aria-label="More People Pulse service highlights">{slides.slice(1).map((slide, index) => {
           const slideHref = href(slide.href, '#services')
           const image = imageSource(slide.image)
@@ -292,13 +278,14 @@ function renderStats(section: AnySection, content: CmsContent) {
   const stats = useManual ? manualStats : usePageItems(publishedCollectionSection(section), content.statistics, 8)
   const action = button(section, 'About us', '/about')
   const extraAction = secondaryButton(section, 'Contact us', '/contact')
+  if (!stats.length) return null
   return <section className="ppg-facts-band" aria-label={bi(section.heading, 'People Pulse Global at a glance')} key={section.sectionId || 'home-facts'}>
     <div className="ppg-container">
       {(bi(section.eyebrow) || bi(section.heading) || bi(field(section, 'introBody'))) && <div className="ppg-facts-intro"><div>{bi(section.eyebrow) && <p className="ppg-kicker">{bi(section.eyebrow)}</p>}{bi(section.heading) && <h2>{bi(section.heading)}</h2>}</div>{bi(field(section, 'introBody')) && <p>{bi(field(section, 'introBody'))}</p>}</div>}
-      {stats.length ? <div className="ppg-facts-grid">{stats.map((statistic: any) => {
+      {<div className="ppg-facts-grid">{stats.map((statistic: any) => {
         const StatisticIcon = iconForStatistic(statistic.icon || 'users')
         return <article className={`ppg-fact-card${statistic.id === 'uk-based' ? ' ppg-fact-note' : ''}`} key={statistic.id}>{imageSource(statistic.image) ? <span className="ppg-fact-icon ppg-fact-custom-image"><img src={imageSource(statistic.image)} alt={imageAlt(statistic.image, bi(statistic.label))} loading="lazy" /></span> : <span className="ppg-fact-icon"><StatisticIcon size={21} /></span>}<div><strong>{bi(statistic.value)}</strong><span>{bi(statistic.label)}</span>{bi(statistic.note) && <small>{bi(statistic.note)}</small>}</div></article>
-      })}</div> : <p className="ppg-home-empty-state">No company statistics have been published for this section yet.</p>}
+      })}</div>}
       {(action.visible || extraAction.visible) && <div className="ppg-facts-action">{action.visible && <a className={`ppg-button ${action.className}`} href={href(action.href, '/about')} target={action.target} rel={buttonRel(action.target)}>{action.label} <ArrowRight size={16} /></a>}{extraAction.visible && <a className={`ppg-button ${extraAction.className}`} href={href(extraAction.href, '/contact')} target={extraAction.target} rel={buttonRel(extraAction.target)}>{extraAction.label} <ArrowRight size={16} /></a>}</div>}
     </div>
   </section>
@@ -319,7 +306,8 @@ function renderVisaFeature(section: AnySection) {
 
 function renderMarquee(section: AnySection) {
   const items = Array.isArray(section.items) ? section.items.map((item: unknown) => bi(record(item).title)).filter(Boolean) : []
-  const loop = items.length ? [...items, ...items] : []
+  if (!items.length) return null
+  const loop = [...items, ...items]
   return <section className="ppg-marquee-block" key={section.sectionId || 'home-marquee'}>
     {(bi(section.eyebrow) || bi(section.heading) || bi(field(section, 'introBody'))) && <div className="ppg-container ppg-marquee-intro">{bi(section.eyebrow) && <p className="ppg-kicker">{bi(section.eyebrow)}</p>}{bi(section.heading) && <h2>{bi(section.heading)}</h2>}{bi(field(section, 'introBody')) && <p>{bi(field(section, 'introBody'))}</p>}</div>}
     {loop.length ? <div className="ppg-marquee" aria-label={bi(section.heading, 'People Pulse Global services')}><div className="ppg-marquee-track">{loop.map((item, index) => <Fragment key={`${item}-${index}`}><span>{item}</span>{index < loop.length - 1 && <i />}</Fragment>)}</div></div> : <div className="ppg-container"><p className="ppg-home-empty-state">No service highlights have been added to this section yet.</p></div>}
@@ -390,27 +378,30 @@ function renderSectors(section: AnySection, content: CmsContent) {
   const sectors = manualMode
     ? manualItems
     : Array.from(new Set(sourceServices.flatMap((service) => service.sectors))).slice(0, sectionCollectionLimit(section, 8)).map((title) => ({ title }))
+  if (!sectors.length) return null
   return <section className="ppg-sectors-section" key={section.sectionId || 'home-sectors'}><div className="ppg-container">
-    <div className="ppg-section-heading ppg-sectors-heading"><div><p className="ppg-kicker">{bi(section.eyebrow)}</p><h2>{bi(section.heading)}</h2></div><p>{bi(field(section, 'introBody'))}</p></div>
-    {sectors.length ? <div className="ppg-sector-grid">{sectors.map((sector: any, index: number) => {
+    <SectionHead className="ppg-sectors-heading" eyebrow={bi(section.eyebrow)} title={bi(section.heading)} intro={bi(field(section, 'introBody'))} />
+    {<div className="ppg-sector-grid">{sectors.map((sector: any, index: number) => {
       const Icon = sectorIcons[index % sectorIcons.length]
       const title = bi(sector.title)
       const image = imageSource(sector.image)
       const card = <><span className="ppg-sector-icon">{image ? <img src={image} alt={imageAlt(sector.image, title)} loading="lazy" /> : sector.icon ? <span aria-hidden="true">{bi(sector.icon)}</span> : <Icon size={23} />}</span><div><span>{bi(sector.tag, `${bi(field(section, 'itemPrefix'), 'SECTOR')} ${String(index + 1).padStart(2, '0')}`)}</span><h3>{title}</h3>{bi(sector.body) && <p>{bi(sector.body)}</p>}{Array.isArray(sector.chips) && sector.chips.length > 0 && <small>{sector.chips.map((chip: any) => bi(chip)).filter(Boolean).join(' · ')}</small>}</div>{sector.href && <ArrowUpRight size={17} />}</>
       return <PpgReveal key={String(sector.id || title || index)} delay={(index % 3) * .045} className="ppg-sector-reveal">{sector.href ? <a className="ppg-sector-card" href={href(sector.href, '#services')}>{card}</a> : <article className="ppg-sector-card">{card}</article>}</PpgReveal>
-    })}</div> : <p className="ppg-home-empty-state">No service sectors have been added to this section yet.</p>}
+    })}</div>}
   </div></section>
 }
 
 function renderOperations(section: AnySection, content: CmsContent) {
   const operations = usePageItems(publishedCollectionSection(section), content.operations, 12)
-  return <section className="ppg-section ppg-operations ppg-operations-restored" id="operations" key={section.sectionId || 'home-operations'}><div className="ppg-container"><div className="ppg-section-heading ppg-heading-light"><div><p className="ppg-kicker">{bi(section.eyebrow)}</p><h2>{bi(section.heading)}</h2></div><p>{bi(field(section, 'introBody'))}</p></div>{operations.length ? <PpgStepsCarousel operations={operations} /> : <p className="ppg-home-empty-state ppg-home-empty-state-light">No published process steps are assigned to this section yet.</p>}</div></section>
+  if (!operations.length) return null
+  return <section className="ppg-section ppg-operations ppg-operations-restored" id="operations" key={section.sectionId || 'home-operations'}><div className="ppg-container"><SectionHead className="ppg-heading-light" eyebrow={bi(section.eyebrow)} title={bi(section.heading)} intro={bi(field(section, 'introBody'))} /><PpgStepsCarousel operations={operations} /></div></section>
 }
 
 function renderCommunity(section: AnySection, content: CmsContent) {
   const projects = usePageItems(publishedCollectionSection(section), content.communityProjects, 6)
+  if (!projects.length) return null
   return <section className="ppg-section ppg-community ppg-community-restored" id="community" key={section.sectionId || 'home-community'}><div className="ppg-container">
-    <div className="ppg-section-heading"><div><p className="ppg-kicker">{bi(section.eyebrow)}</p><h2>{bi(section.heading)}</h2></div><p>{bi(field(section, 'introBody'))}</p></div>
+    <SectionHead eyebrow={bi(section.eyebrow)} title={bi(section.heading)} intro={bi(field(section, 'introBody'))} />
     {projects.length ? <div className="ppg-project-grid">{projects.map((project: any, index: number) => { const Icon = communityIcons[index % communityIcons.length]; const suppliedImage = imageSource(project.image); const image = suppliedImage || projectImages[index % projectImages.length]; return <PpgReveal key={project.id} delay={(index % 3) * .06}><article className="ppg-project-card ppg-project-card-visual"><div className="ppg-project-card-image"><img src={image} alt={suppliedImage ? project.title : ''} loading="lazy" /></div><div className="ppg-project-card-top"><span>{String(index + 1).padStart(2, '0')}</span><span className="ppg-project-icon"><Icon size={24} /></span></div><h3>{project.title}</h3><p>{project.description}</p><div className="ppg-project-rule" /></article></PpgReveal> })}</div> : <p className="ppg-home-empty-state">No published community initiatives are assigned to this section yet.</p>}
     {projects.length > 0 && <div className="ppg-community-commitment"><span className="ppg-community-commitment-icon"><ShieldCheck size={23} /></span><span><strong>{bi(field(section, 'commitmentTitle'), 'Transparency & responsible fundraising')}</strong><small>{bi(field(section, 'commitmentBody'), 'We aim to maintain transparent fundraising arrangements, clear project information and appropriate records. Activities undertaken on behalf of registered charities or specific charitable projects are subject to relevant agreements, permissions and applicable requirements.')}</small></span></div>}
   </div></section>
@@ -430,18 +421,19 @@ function renderMissionVisionValues(section: AnySection, content: CmsContent) {
         ...content.company.values.map((value) => ({ ...value, tag: 'OUR VALUES' })),
       ]
     : manualItems
+  if (!items.length) return null
   return <section className="ppg-section ppg-mvv-section ppg-template-mission" id="mission-vision-values" key={section.sectionId || 'home-mission-vision-values'}>
     <div className="ppg-container">
       <PpgTemplateMissionSection eyebrow={bi(section.eyebrow, 'OUR PURPOSE')} title={bi(section.heading)} intro={bi(field(section, 'introBody'))} items={items.map((item: any, index: number) => ({ id: item.id || `mvv-${index}`, title: bi(item.title), description: bi(item.description), tag: bi(item.tag, `0${index + 1}`) }))} />
-      {!items.length && <p className="ppg-home-empty-state">{portfolioMode ? 'Mission, vision and organizational values have not been published in Portfolio settings yet.' : 'No mission, vision or values cards have been added to this section yet.'}</p>}
     </div>
   </section>
 }
 
 function renderLocations(section: AnySection, locations: Branch[], locationsDocumentUrl: string) {
+  if (!locations.length && !locationsDocumentUrl) return null
   return <section className="ppg-section ppg-home-locations" id="locations" key={section.sectionId || 'home-locations'}>
     <div className="ppg-container">
-      <div className="ppg-section-heading"><div><p className="ppg-kicker">{bi(section.eyebrow, 'OUR LOCATIONS')}</p><h2>{bi(section.heading, 'Office locations')}</h2></div><p>{bi(field(section, 'introBody'))}</p></div>
+      <SectionHead eyebrow={bi(section.eyebrow, 'OUR LOCATIONS')} title={bi(section.heading, 'Office locations')} intro={bi(field(section, 'introBody'))} />
       {locations.length ? <div className="ppg-home-location-grid">{locations.map((office) => {
         const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${office.lat},${office.lng}`)}`
         return <article className="ppg-home-location-card" key={office.id}>
@@ -450,10 +442,10 @@ function renderLocations(section: AnySection, locations: Branch[], locationsDocu
           <p className="ppg-home-location-region">{[bi(office.district), bi(office.division)].filter(Boolean).join(', ')}</p>
           {office.address && bi(office.address) && <p className="ppg-home-location-address">{bi(office.address)}</p>}
           {office.manager && (bi(office.manager.name) || office.manager.phone || office.manager.email) && <div className="ppg-home-location-manager">{bi(office.manager.name) && <strong>{bi(office.manager.name)}</strong>}{bi(office.manager.title) && <span>{bi(office.manager.title)}</span>}{office.manager.phone && <a href={`tel:${office.manager.phone.replace(/[^+\d]/g, '')}`}>{office.manager.phone}</a>}{office.manager.email && <a href={`mailto:${office.manager.email}`}>{office.manager.email}</a>}</div>}
-          <a className="ppg-home-location-directions" href={mapUrl} target="_blank" rel="noreferrer">Get directions <ArrowUpRight size={15} /></a>
+          <a className="ppg-home-location-directions" href={mapUrl} target="_blank" rel="noopener noreferrer">Get directions <ArrowUpRight size={15} /></a>
         </article>
-      })}</div> : <p className="ppg-home-empty-state">No office or branch locations have been published in Website Essentials yet.</p>}
-      {locationsDocumentUrl && <p className="ppg-home-locations-document"><a href={locationsDocumentUrl} target="_blank" rel="noreferrer">Download working locations and branch offices <ArrowUpRight size={15} /></a></p>}
+      })}</div> : null}
+      {locationsDocumentUrl && <p className="ppg-home-locations-document"><a href={locationsDocumentUrl} target="_blank" rel="noopener noreferrer">Download working locations and branch offices <ArrowUpRight size={15} /></a></p>}
     </div>
   </section>
 }
@@ -471,6 +463,7 @@ function renderReasons(section: AnySection, content: CmsContent) {
     image: imageSource(reason.image),
     href: reason.href ? href(reason.href, '#contact') : undefined,
   }))
+  if (!featureItems.length) return null
   return <section className="ppg-section ppg-why ppg-why-restored ppg-template-why" id="why-choose-us" key={section.sectionId || 'home-why'}><div className="ppg-container">
     <PpgTemplateSectionHeading eyebrow={bi(section.eyebrow)} title={bi(section.heading)} description={bi(field(section, 'introBody'))} />
     <PpgTemplateFeatureGrid items={featureItems} emptyText="No reasons or principles have been added to this section yet." />
@@ -497,13 +490,11 @@ function renderEditorialCollection(section: AnySection, items: FeedItem[], kind:
   const heading = bi(section.heading, isNews ? 'News and company updates.' : 'Case studies and stories.')
   const action = button(section, isNews ? 'View all news' : 'View all case studies', root)
   const extraAction = secondaryButton(section, 'Contact us', '/contact')
+  if (!items.length) return null
   return <section className={`ppg-section ppg-editorial-section ${isNews ? 'ppg-home-news-section' : 'ppg-home-case-studies-section'}`} key={section.sectionId || `home-${kind}`}>
     <div className="ppg-container">
-      <div className="ppg-section-heading">
-        <div><p className="ppg-kicker">{bi(section.eyebrow, isNews ? 'PEOPLE PULSE GLOBAL UPDATES' : 'WORK AND COMMUNITY STORIES')}</p><h2>{heading}</h2></div>
-        <p>{bi(section.introBody, bi(section.body, isNews ? 'Company news, service updates and announcements.' : 'Approved examples of our work and community initiatives.'))}</p>
-      </div>
-      {items.length ? <div className={isNews ? 'ppg-editorial-grid ppg-editorial-grid-news' : 'ppg-editorial-grid ppg-editorial-grid-stories'}>
+      <SectionHead eyebrow={bi(section.eyebrow, isNews ? 'PEOPLE PULSE GLOBAL UPDATES' : 'WORK AND COMMUNITY STORIES')} title={heading} intro={bi(section.introBody, bi(section.body, isNews ? 'Company news, service updates and announcements.' : 'Approved examples of our work and community initiatives.'))} />
+      {<div className={isNews ? 'ppg-editorial-grid ppg-editorial-grid-news' : 'ppg-editorial-grid ppg-editorial-grid-stories'}>
         {items.map((item, index) => {
           const destination = href(item.href, `${root}/${item.slug}`)
           const title = bi(item.title, item.slug)
@@ -521,7 +512,7 @@ function renderEditorialCollection(section: AnySection, items: FeedItem[], kind:
             </article>
           </PpgReveal>
         })}
-      </div> : <p className="ppg-home-empty-state">{isNews ? 'No published news items are available yet.' : 'No approved case studies with published images are available yet.'}</p>}
+      </div>}
       {(action.visible || extraAction.visible) && <div className="ppg-editorial-footer">{action.visible && <a className={`ppg-button ${action.className}`} href={href(action.href, root)} target={action.target} rel={buttonRel(action.target)}>{action.label} <ArrowRight size={16} /></a>}{extraAction.visible && <a className={`ppg-button ${extraAction.className}`} href={href(extraAction.href, '/contact')} target={extraAction.target} rel={buttonRel(extraAction.target)}>{extraAction.label} <ArrowRight size={16} /></a>}</div>}
     </div>
   </section>
@@ -614,5 +605,5 @@ export default async function PpgHomePage({ page }: { page: HomePageData }) {
       'data-hide-desktop': design.hideOnDesktop ? 'true' : undefined,
     })
   }
-  return <main className="ppg-homepage-restored" data-page-slug="/" style={pageTypographyStyle(page.typography)}>{sortedSections.map((section, index) => <PpgReveal key={section.sectionId || `${section.homeComponent || section.type}-${index}`} className="ppg-template-section-reveal" delay={(index % 3) * 0.035}>{applySectionDesign(section, renderSection(section, index))}</PpgReveal>)}</main>
+  return <main className="ppg-homepage-restored" data-page-slug="/" style={typographyStyle(page.typography)}>{sortedSections.map((section, index) => { const node = applySectionDesign(section, renderSection(section, index)); return node ? <PpgReveal key={section.sectionId || `${section.homeComponent || section.type}-${index}`} className="ppg-template-section-reveal" delay={(index % 3) * 0.035}>{node}</PpgReveal> : null })}</main>
 }

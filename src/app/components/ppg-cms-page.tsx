@@ -1,10 +1,13 @@
-import type { CSSProperties } from 'react'
 import { Fragment } from 'react'
-import type { PageData, PageSection, Bilingual, CmsTypography, ServiceMotionSettings } from '@cms-kit/core/types/entityType'
+import Link from 'next/link'
+import { Briefcase, CalendarClock, ChevronRight, MapPin, Users, Wallet } from 'lucide-react'
+import type { PageData, PageSection, ServiceMotionSettings } from '@cms-kit/core/types/entityType'
 import { getDefaultContentParent } from '@cms-kit/core/content/components'
 import { getPublishedFeed } from '@cms-kit/site-content'
 import PpgJobApplicationForm from './ppg-job-application-form'
-import PpgCmsSectionView, { type ResolvedPageSection } from './ppg-cms-section-view'
+import PpgCmsSectionView, { sectionHasContent, type ResolvedPageSection } from './ppg-cms-section-view'
+import PpgCmsPageNav from './ppg-cms-page-nav'
+import { buildCrumbs, safeHref, sameCopy, slugify, text, typographyStyle } from '../lib/cms-page-utils'
 import { getPpgChildServices, getPpgSiteContent } from '../lib/ppg-site-content'
 import { getSiteGlobal } from '@cms-kit/page-builder/documents'
 import PpgHomePage from './ppg-homepage'
@@ -13,40 +16,6 @@ import PpgTemplateServiceCatalogue, { type PpgTemplateCatalogueService } from '.
 import { PpgTemplateSectionHeading } from './template/ppg-template-ui'
 import { normalizeMediaSrc } from '@cms-kit/core/mediaUrl'
 import { dedupePageSections } from '@cms-kit/core/content/component-policy'
-
-type Copy = string | Bilingual | undefined | null
-const text = (value: Copy, fallback = ''): string => typeof value === 'string' ? value : value?.en || fallback
-const safeHref = (href?: string) => href && (/^(https?:\/\/|mailto:|tel:)/i.test(href) || (href.startsWith('/') && !href.startsWith('//')) || href.startsWith('#')) ? href : '#'
-
-const FONT_STACKS: Record<NonNullable<CmsTypography['fontFamily']>, string> = {
-  inherit: 'inherit', system: 'system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif',
-  arial: 'Arial, Helvetica, sans-serif', georgia: 'Georgia, serif', times: '\"Times New Roman\", Times, serif',
-  inter: 'Inter, system-ui, sans-serif', roboto: 'Roboto, Arial, sans-serif',
-}
-
-function typographyStyle(value?: CmsTypography): CSSProperties {
-  if (!value) return {}
-  const fonts: Record<NonNullable<CmsTypography['fontFamily']>, string> = {
-    inherit: 'inherit', system: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-    arial: 'Arial, Helvetica, sans-serif', georgia: 'Georgia, serif', times: '"Times New Roman", Times, serif',
-    inter: 'Inter, system-ui, sans-serif', roboto: 'Roboto, Arial, sans-serif',
-  }
-  const style = {} as CSSProperties & {
-    '--ppg-page-typography-color-light'?: string
-    '--ppg-page-typography-color-dark'?: string
-  }
-  if (value.fontFamily && fonts[value.fontFamily]) style.fontFamily = fonts[value.fontFamily]
-  if (value.fontWeight) style.fontWeight = value.fontWeight
-  if (Number.isFinite(value.fontSize)) style.fontSize = `${value.fontSize}px`
-  const lightColor = value.color && /^#[0-9a-f]{6}$/i.test(value.color) ? value.color : undefined
-  const darkColor = value.dark?.color && /^#[0-9a-f]{6}$/i.test(value.dark.color) ? value.dark.color : undefined
-  if (lightColor || darkColor) style.color = 'var(--ppg-page-typography-color, inherit)'
-  if (lightColor) style['--ppg-page-typography-color-light'] = lightColor
-  if (darkColor) style['--ppg-page-typography-color-dark'] = darkColor
-  if (Number.isFinite(value.letterSpacing)) style.letterSpacing = `${value.letterSpacing}em`
-  if (Number.isFinite(value.lineHeight)) style.lineHeight = value.lineHeight
-  return style
-}
 
 export default async function PpgCmsPage({ page, brandName: suppliedBrandName }: { page: PageData; brandName?: string }) {
   const global = suppliedBrandName ? null : await getSiteGlobal().catch(() => null)
@@ -70,7 +39,10 @@ export default async function PpgCmsPage({ page, brandName: suppliedBrandName }:
     const resolvedFeedItems = await getPublishedFeed([component], collection?.maxItems ?? 12, collectionParent, collection?.selectedRecordIds).catch(() => [])
     return { ...section, resolvedFeedItems }
   }))
-  const sections = dedupePageSections(resolvedSections.filter((section) => section.visible !== false), page.slug)
+  const isServiceDirectoryFeed = (section: ResolvedPageSection) => section.homeComponent === 'services' || (section.type === 'contentFeed' && (section.contentCollection?.component === 'service' || section.components?.includes('service')))
+  const visibleSections = dedupePageSections(resolvedSections.filter((section) => section.visible !== false), page.slug) as ResolvedPageSection[]
+  // Inner pages never show empty sections (the homepage manages its own); the service directory feed is kept because it renders the catalogue instead.
+  const sections = page.slug === '/' ? visibleSections : visibleSections.filter((section) => isServiceDirectoryFeed(section) || sectionHasContent(section, page.slug))
   const isServiceDirectoryPage = page.slug === '/services'
   const isServiceRootPage = /^\/services\/[^/]+$/.test(page.slug)
   const siteData = page.slug === '/contact' || isServiceRootPage || isServiceDirectoryPage ? await getPpgSiteContent().catch(() => null) : null
@@ -89,7 +61,6 @@ export default async function PpgCmsPage({ page, brandName: suppliedBrandName }:
     'visa-processing': 'visa-application-support',
   }
   const activeOperation = activeService ? siteData?.operations.find((operation) => operation.id === operationByService[activeService.id]) : undefined
-  const isServiceDirectoryFeed = (section: ResolvedPageSection) => section.homeComponent === 'services' || (section.type === 'contentFeed' && (section.contentCollection?.component === 'service' || section.components?.includes('service')))
   const serviceDirectoryFeedIndex = isServiceDirectoryPage ? sections.findIndex(isServiceDirectoryFeed) : -1
   const serviceDirectorySection = serviceDirectoryFeedIndex >= 0 ? sections[serviceDirectoryFeedIndex] : undefined
   const serviceDirectoryFeedItems = (serviceDirectorySection?.resolvedFeedItems || []).filter((item) => item.component === 'service')
@@ -125,6 +96,21 @@ export default async function PpgCmsPage({ page, brandName: suppliedBrandName }:
       href: `/services/${service.id}/${child.id}`,
     })),
   }))
+  // Stable, unique anchors for every section plus the "On this page" navigation.
+  const usedAnchors = new Set<string>()
+  const anchors = sections.map((section, index) => {
+    const base = slugify(text('heading' in section ? section.heading : undefined)) || slugify(section.sectionId || '') || `section-${index + 1}`
+    let id = base, n = 2
+    while (usedAnchors.has(id)) id = `${base}-${n++}`
+    usedAnchors.add(id)
+    return id
+  })
+  const navItems = isServiceDirectoryPage || isServiceRootPage ? [] : sections.flatMap((section, index) => {
+    const label = text('heading' in section ? section.heading : undefined)
+    return label && !sameCopy(label, title) && !['cta', 'donation'].includes(section.type) && section.homeComponent !== 'hero' ? [{ id: anchors[index], label }] : []
+  })
+  const crumbs = buildCrumbs(page.slug, title)
+  const isJob = page.contentComponent === 'job' && Boolean(page.contentSlug)
   const hasServiceDirectoryFeed = serviceDirectoryFeedIndex >= 0
   const renderServiceDirectory = (motionSettings?: ServiceMotionSettings) => <section className="ppg-template-services-page-section ppg-template-services" id="services-directory">
     <div className="ppg-container">
@@ -137,25 +123,45 @@ export default async function PpgCmsPage({ page, brandName: suppliedBrandName }:
     {page.showPageHero !== false && <header className="ppg-cms-hero">
       {page.heroImage && <img className="ppg-cms-hero-image" src={normalizeMediaSrc(page.heroImage)} alt="" fetchPriority="high" />}
       <div className="ppg-cms-hero-content">
-        {brandName && <p className="ppg-cms-eyebrow" style={typographyStyle(page.typography)}>{brandName}</p>}
+        <nav className="ppg-cms-breadcrumbs" aria-label="Breadcrumb"><ol>
+          {crumbs.map((crumb, index) => <li key={`${crumb.label}-${index}`}>
+            {crumb.href ? <Link href={crumb.href}>{crumb.label}</Link> : <span aria-current="page">{crumb.label}</span>}
+            {index < crumbs.length - 1 && <ChevronRight size={13} aria-hidden="true" />}
+          </li>)}
+        </ol></nav>
         <h1 style={typographyStyle(page.typography)}>{title}</h1>
-        {subtitle && <p style={typographyStyle(page.typography)}>{subtitle}</p>}
+        {subtitle && <p className="ppg-cms-hero-subtitle" style={typographyStyle(page.typography)}>{subtitle}</p>}
+        {isJob && <div className="ppg-cms-hero-actions"><a className="ppg-button ppg-button-primary" href="#apply">Apply now</a>{page.jobDetails?.deadline && <span>Apply by {page.jobDetails.deadline}</span>}</div>}
       </div>
     </header>}
+    {navItems.length >= 3 && <PpgCmsPageNav items={navItems} />}
     {isServiceDirectoryPage && !hasServiceDirectoryFeed ? renderServiceDirectory() : null}
-    {sections.length === 0 && activeService ? <PpgTemplateServiceDetail service={activeService} childServices={childServices} operation={activeOperation} showOverview /> : null}
+    {sections.length === 0 && activeService ? <PpgTemplateServiceDetail service={activeService} childServices={childServices} operation={activeOperation} showOverview pageTitle={title} pageSubtitle={subtitle} /> : null}
     {sections.map((section, index) => <Fragment key={section.sectionId || index}>
       {isServiceDirectoryPage && isServiceDirectoryFeed(section)
         ? index === serviceDirectoryFeedIndex ? renderServiceDirectory(section.serviceMotion) : null
         : activeService && isServiceDirectoryFeed(section)
           ? null
-          : <PpgCmsSectionView section={section} pageTypography={page.typography} pageSlug={page.slug} contactInterests={serviceInterests} showContactMap={page.showContactMap === true} />}
+          : <PpgCmsSectionView section={section} pageTypography={page.typography} pageSlug={page.slug} contactInterests={serviceInterests} showContactMap={page.showContactMap === true} pageTitle={title} pageSubtitle={subtitle} anchorId={anchors[index]} />}
       {index === 0 && activeService ? <PpgTemplateServiceDetail service={activeService} childServices={childServices} operation={activeOperation} /> : null}
     </Fragment>)}
-    {sections.length === 0 && !activeService && <section className="ppg-template-page-empty"><div className="ppg-template-page-empty-panel"><span className="ppg-template-eyebrow">PAGE CONTENT</span><h2>This page is ready for CMS content.</h2><p>The page route is connected to Page Builder. Add and publish its sections in CMS → Website Pages to make them visible here.</p></div></section>}
-    {page.contentComponent === 'job' && page.contentSlug && <>
-      {page.jobDetails && <section className="ppg-cms-section ppg-cms-job-details"><h2>Role information</h2><div className="ppg-cms-job-meta">{page.jobDetails.location?.en && <span>{page.jobDetails.location.en}</span>}{page.jobDetails.employmentType && <span>{page.jobDetails.employmentType}</span>}{page.jobDetails.vacancies && <span>{page.jobDetails.vacancies} vacancies</span>}{page.jobDetails.salary && <span>{page.jobDetails.salary}</span>}{page.jobDetails.deadline && <span>Apply by {page.jobDetails.deadline}</span>}</div>{page.jobDetails.attachmentUrl && <a className="ppg-button ppg-button-secondary" href={safeHref(page.jobDetails.attachmentUrl)} target="_blank" rel="noreferrer">View job attachment</a>}</section>}
-      <section className="ppg-cms-section ppg-cms-job-application" id="apply"><h2>Apply for this position</h2><PpgJobApplicationForm jobSlug={page.contentSlug} jobTitle={title} /></section>
+    {sections.length === 0 && !activeService && !isJob && <section className="ppg-template-page-empty"><div className="ppg-template-page-empty-panel"><span className="ppg-template-eyebrow">COMING SOON</span><h2>We are still preparing this page.</h2><p>The full content will be available shortly. In the meantime, our team is happy to help directly.</p><div className="ppg-template-page-empty-actions"><Link className="ppg-button ppg-button-primary" href="/contact">Contact our team</Link><Link className="ppg-button ppg-button-secondary" href="/">Back to home</Link></div></div></section>}
+    {isJob && <>
+      {page.jobDetails && (() => {
+        const d = page.jobDetails
+        const facts = [
+          { icon: MapPin, label: 'Location', value: d.location?.en },
+          { icon: Briefcase, label: 'Employment type', value: d.employmentType },
+          { icon: Users, label: 'Vacancies', value: d.vacancies ? String(d.vacancies) : '' },
+          { icon: Wallet, label: 'Salary', value: d.salary },
+          { icon: CalendarClock, label: 'Apply by', value: d.deadline },
+        ].filter((fact) => fact.value)
+        return <section className="ppg-cms-section ppg-cms-job-details" aria-labelledby="job-role-title"><h2 id="job-role-title">Role at a glance</h2>
+          {facts.length > 0 && <dl className="ppg-cms-job-meta">{facts.map(({ icon: Icon, label, value }) => <div key={label}><dt><Icon size={16} aria-hidden="true" />{label}</dt><dd>{value}</dd></div>)}</dl>}
+          {d.attachmentUrl && <a className="ppg-button ppg-button-secondary" href={safeHref(d.attachmentUrl)} target="_blank" rel="noopener noreferrer">View job attachment</a>}
+        </section>
+      })()}
+      <section className="ppg-cms-section ppg-cms-job-application" id="apply" aria-labelledby="job-apply-title"><h2 id="job-apply-title">Apply for this position</h2><PpgJobApplicationForm jobSlug={page.contentSlug!} jobTitle={title} /></section>
     </>}
   </main>
 }
